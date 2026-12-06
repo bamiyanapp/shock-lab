@@ -58,7 +58,7 @@ describe("TestConditionsPanel（issue #445）", () => {
     render(<TestConditionsPanel />);
     expect(screen.getByText("36 km/h")).toBeInTheDocument();
 
-    const speedSlider = screen.getByRole("slider", { name: /試験速度/ });
+    const speedSlider = screen.getByRole("slider", { name: /最高速度/ });
     fireEvent.change(speedSlider, { target: { value: "20" } });
 
     expect(useSimulationStore.getState().testConditions.speed).toBe(20);

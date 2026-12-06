@@ -89,6 +89,15 @@ export function ControlPanel() {
         onChange={(weightKg) => setVehicle({ body: { ...vehicle.body, weightKg } })}
       />
       <SliderRow
+        label="馬力"
+        unit="kW"
+        min={PARAMETER_RANGES.powerKw.min}
+        max={PARAMETER_RANGES.powerKw.max}
+        step={PARAMETER_RANGES.powerKw.step}
+        value={vehicle.body.powerKw}
+        onChange={(powerKw) => setVehicle({ body: { ...vehicle.body, powerKw } })}
+      />
+      <SliderRow
         label="ホイールベース"
         unit="m"
         min={PARAMETER_RANGES.wheelbase.min}
