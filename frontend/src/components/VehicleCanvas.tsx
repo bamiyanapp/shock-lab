@@ -143,9 +143,7 @@ export function VehicleCanvas() {
 
     const runner = Matter.Runner.create();
     runnerRef.current = runner;
-    if (useSimulationStore.getState().phase === "running") {
-      Matter.Runner.run(runner, engine);
-    }
+    // Runnerの起動は、下の[isRunning, runToken]のeffectに一本化する（ここでも起動すると二重になり2倍速になる。issue #616）。
     Matter.Render.run(render);
 
     return () => {
@@ -166,6 +164,7 @@ export function VehicleCanvas() {
     if (!engine || !runner) return;
 
     if (isRunning) {
+      Matter.Runner.stop(runner);
       Matter.Runner.run(runner, engine);
       startEngineSound(selectEngineProfile(useSimulationStore.getState().vehicle));
     } else {
@@ -176,7 +175,7 @@ export function VehicleCanvas() {
     return () => {
       stopEngineSound();
     };
-  }, [isRunning]);
+  }, [isRunning, runToken]);
 
   // フルスクリーン表示中はEscキーで一時停止（閉じるボタンと同じ操作）できるようにする。
   useEffect(() => {
