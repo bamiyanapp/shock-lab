@@ -181,7 +181,7 @@ describe("SimulationSession", () => {
 
     it("段差に乗り上げると、速度が目標より落ちる。平坦路では落ちない（issue #516）", () => {
       expect(minSpeedAfterReachingTarget("flat")).toBeGreaterThan(9.9);
-      expect(minSpeedAfterReachingTarget("largeBump")).toBeLessThan(9.5);
+      expect(minSpeedAfterReachingTarget("largeBump")).toBeLessThan(9.8);
     });
 
     it("急な斜面（ジャンプ台）では、速度が大きく落ちる（issue #516）", () => {

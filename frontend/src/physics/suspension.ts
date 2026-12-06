@@ -1,7 +1,7 @@
 import Matter from "matter-js";
 import type { SuspensionParams, TireParams } from "../types/vehicle";
-import { computeEffectiveSuspension } from "./tireModel";
-import { NEWTON_TO_MATTER_FORCE, PIXELS_PER_METER, STEPS_PER_SECOND, UNSPRUNG_MASS_KG } from "./units";
+import { tireDamperCoefficient, tireSpringConstant } from "./tireModel";
+import { NEWTON_TO_MATTER_FORCE, PIXELS_PER_METER, STEPS_PER_SECOND } from "./units";
 import { computeFreeLengthM } from "./vehicleGeometry";
 
 // スライダー値は1輪あたり。2Dの1軸は左右2輪ぶんなので2倍する。
@@ -23,10 +23,15 @@ export class SuspensionAxle {
   private readonly restLengthPx: number;
   private readonly strokeM: number;
   private readonly springN: number;
-  /** 全体の縮みのうち、サスペンション（ストローク）が受け持つ割合。タイヤを含めた縮みから、ストロークを求める（issue #636） */
-  private readonly suspensionShare: number;
   private readonly damperNs: number;
-  private readonly reducedMassKg: number;
+  private readonly tireSpringN: number;
+  private readonly tireDamperNs: number;
+  /**
+   * タイヤの縮み[m]。サスペンションと直列のため、全体の縮みのうち、タイヤが受け持つぶん。
+   * ストローク = 全体の縮み − タイヤの縮み（issue #636・#651）。最初のtickで、静止時の釣り合いの値にする。
+   */
+  private tireDeflectionM = 0;
+  private isTireDeflectionInitialized = false;
 
   constructor(
     chassis: Matter.Body,
@@ -34,8 +39,6 @@ export class SuspensionAxle {
     armPx: number,
     params: SuspensionParams,
     tire: TireParams,
-    sprungMassKg: number,
-    loadRatio: number,
     anchorOffsetPx = 0
   ) {
     this.chassis = chassis;
@@ -45,13 +48,10 @@ export class SuspensionAxle {
     // 圧縮量の基準は、バネの自由長（荷重ゼロの長さ）。静止時は、荷重のぶん縮んだ状態になる（issue #557）。
     this.restLengthPx = computeFreeLengthM(params.mountHeight, params.strokeLength) * PIXELS_PER_METER;
     this.strokeM = params.strokeLength;
-    // タイヤを直列にした、バネ・ダンパーで力を求める（issue #636）。
-    const effective = computeEffectiveSuspension(params, tire);
-    this.springN = WHEELS_PER_AXLE * effective.springConstant;
-    this.damperNs = WHEELS_PER_AXLE * effective.damperCoefficient;
-    this.suspensionShare = effective.suspensionShare;
-    const axleSprungKg = sprungMassKg * loadRatio;
-    this.reducedMassKg = (axleSprungKg * UNSPRUNG_MASS_KG) / (axleSprungKg + UNSPRUNG_MASS_KG);
+    this.springN = WHEELS_PER_AXLE * params.springConstant;
+    this.damperNs = WHEELS_PER_AXLE * params.damperCoefficient;
+    this.tireSpringN = WHEELS_PER_AXLE * tireSpringConstant(tire);
+    this.tireDamperNs = WHEELS_PER_AXLE * tireDamperCoefficient(tire);
   }
 
   /** 車体の向きから求めた、軸方向（下向き）と、それに垂直な方向の単位ベクトル */
@@ -91,7 +91,7 @@ export class SuspensionAxle {
 
   /** ストローク[m]。縮むと正。タイヤの縮みを除いた、サスペンションの縮み */
   getCompression(): number {
-    return this.getTotalCompression() * this.suspensionShare;
+    return this.getTotalCompression() - this.tireDeflectionM;
   }
 
   /** タイヤとサスペンションを合わせた、全体の縮み[m]。バネの力は、これで決まる */
@@ -112,6 +112,30 @@ export class SuspensionAxle {
     return { top: this.anchor(), bottom: { x: this.wheel.position.x, y: this.wheel.position.y } };
   }
 
+  /**
+   * サスペンション（バネ・ダンパー）と、タイヤ（バネ・ダンパー）を直列につないだ、伝わる力[N]を求める（issue #651）。
+   * 2つは同じ力を伝え、縮みが足し合わさる。タイヤの縮みをδとすると、つり合いは、
+   *   バネ×(全体の縮み−δ) + 減衰×(全体の縮む速さ−δの速さ) = タイヤのバネ×δ + タイヤの減衰×δの速さ
+   * これをδの速さについて解き、陰解法（後退オイラー）でδを進める。減衰が大きくても発散しない。
+   * 減衰が大きいと、サスペンションは動かない固い部品に近づき、縮みの変化はタイヤだけが受け持つ。
+   * 減衰係数を単純に直列合成すると、小さいほう（タイヤ）に引きずられ、大きな減衰が効かなくなる。
+   */
+  private solveTransmittedForceN(totalCompressionM: number, compressionSpeed: number): number {
+    if (!this.isTireDeflectionInitialized) {
+      // 静止時の釣り合い: タイヤの縮み = バネ ÷ (バネ + タイヤのバネ) × 全体の縮み
+      this.tireDeflectionM = (this.springN / (this.springN + this.tireSpringN)) * totalCompressionM;
+      this.isTireDeflectionInitialized = true;
+    }
+    const dampers = this.damperNs + this.tireDamperNs;
+    const drive = (this.springN * totalCompressionM + this.damperNs * compressionSpeed) / dampers;
+    const next =
+      (this.tireDeflectionM + STEP_SECONDS * drive) /
+      (1 + (STEP_SECONDS * (this.springN + this.tireSpringN)) / dampers);
+    const tireSpeed = (next - this.tireDeflectionM) / STEP_SECONDS;
+    this.tireDeflectionM = next;
+    return this.tireSpringN * next + this.tireDamperNs * tireSpeed;
+  }
+
   /** beforeUpdateで呼ぶ。バネ・ダンパーの力を車体のアンカー点とタイヤへ加える */
   applyForces(): void {
     const { axis } = this.basis();
@@ -122,11 +146,7 @@ export class SuspensionAxle {
     const wheelVelocity = Matter.Body.getVelocity(this.wheel);
     const compressionSpeed =
       -((wheelVelocity.x - anchorVelocity.x) * axis.x + (wheelVelocity.y - anchorVelocity.y) * axis.y);
-    // 陰解法に相当する形でダンパー力を求め、大きな減衰係数でも1tickで相対速度が逆転して
-    // 発散しないようにする（c/(1+c·Δt/m)）。
-    const effectiveDamper = this.damperNs / (1 + (this.damperNs * STEP_SECONDS) / this.reducedMassKg);
-    // 静止荷重の打ち消しは無い。静止時は、荷重ぶんだけ縮んだ位置で釣り合う（issue #557）。
-    const forceN = this.springN * compression + effectiveDamper * compressionSpeed;
+    const forceN = this.solveTransmittedForceN(compression, compressionSpeed);
     const force = forceN * NEWTON_TO_MATTER_FORCE;
     Matter.Body.applyForce(this.chassis, anchor, { x: -axis.x * force, y: -axis.y * force });
     Matter.Body.applyForce(this.wheel, this.wheel.position, { x: axis.x * force, y: axis.y * force });
@@ -144,9 +164,9 @@ export class SuspensionAxle {
 
     // 軸方向: 圧縮量が±strokeを超えたら限界位置へ戻す
     const compressionM = (this.restLengthPx - length) / PIXELS_PER_METER;
-    // 全体の縮みの上限は、サスペンションのストロークが限界になる縮み（タイヤの縮みを含む）。
-    const limitM = this.strokeM / this.suspensionShare;
-    const clampedCompressionM = Math.max(-limitM, Math.min(limitM, compressionM));
+    // サスペンションのストローク（全体の縮み−タイヤの縮み）が、±strokeを超えないようにする。
+    const tireM = this.tireDeflectionM;
+    const clampedCompressionM = Math.max(tireM - this.strokeM, Math.min(tireM + this.strokeM, compressionM));
     const targetLength = this.restLengthPx - clampedCompressionM * PIXELS_PER_METER;
     const axialShift = targetLength - length;
     const wheelVelocity = Matter.Body.getVelocity(this.wheel);
