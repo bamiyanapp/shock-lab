@@ -1,3 +1,10 @@
+## [1.45.1](https://github.com/bamiyanapp/shock-lab/compare/v1.45.0...v1.45.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* タイヤのめり込みと、PWAの更新検知 ([#644](https://github.com/bamiyanapp/shock-lab/issues/644)) ([cb3c46b](https://github.com/bamiyanapp/shock-lab/commit/cb3c46b046695f7e53199ed76e0f6b5163915c3d)), closes [#632](https://github.com/bamiyanapp/shock-lab/issues/632) [#633](https://github.com/bamiyanapp/shock-lab/issues/633) [#643](https://github.com/bamiyanapp/shock-lab/issues/643)
+
 # [1.45.0](https://github.com/bamiyanapp/shock-lab/compare/v1.44.2...v1.45.0) (2026-12-06)
 
 
