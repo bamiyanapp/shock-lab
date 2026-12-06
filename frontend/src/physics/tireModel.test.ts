@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   REFERENCE_ASPECT_RATIO,
   computeEffectiveSuspension,
@@ -8,6 +8,9 @@ import {
 import { VEHICLE_PRESETS } from "../store/vehiclePresets";
 import { SimulationSession } from "./simulationSession";
 import type { TireParams } from "../types/vehicle";
+
+// 数千tickの物理計算を含み、カバレッジ計測（計装）下では既定の5秒を超えるため延ばす。
+vi.setConfig({ testTimeout: 60_000 });
 
 const SEDAN = VEHICLE_PRESETS[0].config;
 const tire = (aspectRatio: number): TireParams => ({ ...SEDAN.tire, aspectRatio });
