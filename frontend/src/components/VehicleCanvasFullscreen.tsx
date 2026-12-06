@@ -35,10 +35,13 @@ export function CloseFullscreenButton({ onClose }: { onClose: () => void }) {
 // 右上にミュートと一時停止（✕）を置く。
 export function FullscreenHud({ onPause }: { onPause: () => void }) {
   const metrics = useSimulationStore((state) => state.metrics);
+  // 経過時間は、履歴（10Hz）の最後のサンプルから読む。サンプルが無い（開始直後）は0秒（issue #632）。
+  const elapsedSec = useSimulationStore((state) => state.metricsHistory.at(-1)?.timeSec ?? 0);
 
   return (
     <>
       <div style={{ position: "absolute", top: 0, left: 0, margin: 8, zIndex: HUD_Z_INDEX, ...HUD_TEXT_STYLE }}>
+        <div>タイム: {elapsedSec.toFixed(1)} 秒</div>
         <div>速度: {(metrics.speed * KMH_PER_MS).toFixed(0)} km/h</div>
         <div>上下G: {metrics.verticalG.toFixed(2)} G</div>
         <div>底付き: {metrics.bottomOutCount} 回</div>

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CloseFullscreenButton, FullscreenHud } from "./VehicleCanvasFullscreen";
@@ -32,6 +32,24 @@ describe("FullscreenHud（issue #443）", () => {
     expect(screen.getByText("速度: 36 km/h")).toBeInTheDocument();
     expect(screen.getByText("上下G: 0.50 G")).toBeInTheDocument();
     expect(screen.getByText("底付き: 3 回")).toBeInTheDocument();
+  });
+
+  it("走行タイム（秒）を、履歴の最後のサンプルから表示する。開始直後は0.0秒（issue #632）", () => {
+    render(<FullscreenHud onPause={() => {}} />);
+    expect(screen.getByText("タイム: 0.0 秒")).toBeInTheDocument();
+  });
+
+  it("履歴にサンプルがあると、その経過時間を表示する", () => {
+    const metrics = {
+      speed: 0, suspensionStroke: 0, rearSuspensionStroke: 0, verticalG: 0, maxImpact: 0, isBottomedOut: false, bottomOutCount: 0,
+    };
+    act(() =>
+      useSimulationStore.getState().setMetrics(metrics, {
+        timeSec: 3.4, distanceM: 30, verticalG: 0, frontStroke: 0, rearStroke: 0, isBottomedOut: false,
+      })
+    );
+    render(<FullscreenHud onPause={() => {}} />);
+    expect(screen.getByText("タイム: 3.4 秒")).toBeInTheDocument();
   });
 
   it("ミュートと一時停止(✕)の操作ボタンがあり、タップ領域は44px四方以上", async () => {
