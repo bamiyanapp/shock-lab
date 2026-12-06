@@ -1,3 +1,10 @@
+## [1.47.2](https://github.com/bamiyanapp/shock-lab/compare/v1.47.1...v1.47.2) (2026-12-06)
+
+
+### Bug Fixes
+
+* **physics:** 減衰が大きいと、バンプで車が跳ね上がり飛んで消える不具合を修正 ([#655](https://github.com/bamiyanapp/shock-lab/issues/655)) ([8897746](https://github.com/bamiyanapp/shock-lab/commit/8897746a64d3bf3898a24bb3fcfe27fe42520aee)), closes [#654](https://github.com/bamiyanapp/shock-lab/issues/654)
+
 ## [1.47.1](https://github.com/bamiyanapp/shock-lab/compare/v1.47.0...v1.47.1) (2026-12-06)
 
 
