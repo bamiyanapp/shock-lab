@@ -15,7 +15,7 @@ export const VEHICLE_PRESETS: VehiclePreset[] = [
     config: {
       body: { weightKg: 1200, powerKw: 90, frontWeightRatio: 0.55, centerOfGravityHeight: 0.5, wheelbase: 2.5, driveType: "awd" },
       suspension: { springConstant: 30000, damperCoefficient: 3000, strokeLength: 0.25, mountHeight: 0.19 },
-      tire: { diameter: 0.6, stiffness: 200000 },
+      tire: { diameter: 0.6, stiffness: 200000, aspectRatio: 55 },
     },
   },
   {
@@ -24,7 +24,7 @@ export const VEHICLE_PRESETS: VehiclePreset[] = [
     config: {
       body: { weightKg: 800, powerKw: 47, frontWeightRatio: 0.6, centerOfGravityHeight: 0.55, wheelbase: 2.2, driveType: "ff" },
       suspension: { springConstant: 18000, damperCoefficient: 1800, strokeLength: 0.26, mountHeight: 0.18 },
-      tire: { diameter: 0.55, stiffness: 150000 },
+      tire: { diameter: 0.55, stiffness: 150000, aspectRatio: 65 },
     },
   },
   {
@@ -33,7 +33,7 @@ export const VEHICLE_PRESETS: VehiclePreset[] = [
     config: {
       body: { weightKg: 1400, powerKw: 200, frontWeightRatio: 0.5, centerOfGravityHeight: 0.35, wheelbase: 2.6, driveType: "fr" },
       suspension: { springConstant: 60000, damperCoefficient: 6000, strokeLength: 0.18, mountHeight: 0.07 },
-      tire: { diameter: 0.65, stiffness: 250000 },
+      tire: { diameter: 0.65, stiffness: 250000, aspectRatio: 40 },
     },
   },
   {
@@ -42,7 +42,7 @@ export const VEHICLE_PRESETS: VehiclePreset[] = [
     config: {
       body: { weightKg: 2200, powerKw: 140, frontWeightRatio: 0.5, centerOfGravityHeight: 0.7, wheelbase: 2.9, driveType: "awd" },
       suspension: { springConstant: 40000, damperCoefficient: 4500, strokeLength: 0.33, mountHeight: 0.3 },
-      tire: { diameter: 0.75, stiffness: 220000 },
+      tire: { diameter: 0.75, stiffness: 220000, aspectRatio: 65 },
     },
   },
   {
@@ -50,8 +50,8 @@ export const VEHICLE_PRESETS: VehiclePreset[] = [
     label: "トラック",
     config: {
       body: { weightKg: 8000, powerKw: 300, frontWeightRatio: 0.45, centerOfGravityHeight: 0.9, wheelbase: 4.2, driveType: "awd" },
-      suspension: { springConstant: 250000, damperCoefficient: 8300, strokeLength: 0.34, mountHeight: 0.39 },
-      tire: { diameter: 1, stiffness: 350000 },
+      suspension: { springConstant: 100000, damperCoefficient: 8300, strokeLength: 0.34, mountHeight: 0.39 },
+      tire: { diameter: 1, stiffness: 350000, aspectRatio: 80 },
     },
   },
 ];

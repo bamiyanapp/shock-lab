@@ -1,4 +1,5 @@
 import { BOTTOM_OUT_ENTER_RATIO } from "./metrics";
+import { computeEffectiveSuspension } from "./tireModel";
 import { GRAVITY_MS2, PIXELS_PER_METER, UNSPRUNG_MASS_KG } from "./units";
 import type { VehicleBodyParams, VehicleConfig } from "../types/vehicle";
 
@@ -45,13 +46,15 @@ export interface StaticState {
 
 /**
  * 静止状態（走り出す前）の、バネのたわみと実際の車高を求める純粋関数（issue #557）。
- * たわみ = ばね上質量（その軸が支える分）× 重力 ÷ (2 × バネ定数)。実際の車高 = 自由長 − たわみ。
+ * たわみ = ばね上質量（その軸が支える分）× 重力 ÷ (2 × 直列のバネ定数)。実際の車高 = 自由長 − たわみ。
  * たわみがストロークの98%以上（底付きの入口と同じ割合）になる軸があれば、初めから底付きになる。
  */
 export function computeStaticState(vehicle: VehicleConfig): StaticState {
-  const { body, suspension } = vehicle;
+  const { body, suspension, tire } = vehicle;
   const sprungMassKg = getSprungMassKg(body.weightKg);
-  const springN = WHEELS_PER_AXLE * suspension.springConstant;
+  // タイヤとサスペンションを直列にしたバネで、全体のたわみを求める。ストロークになるのは、その一部（issue #636）。
+  const effective = computeEffectiveSuspension(suspension, tire);
+  const springN = WHEELS_PER_AXLE * effective.springConstant;
   const freeLengthM = computeFreeLengthM(suspension.mountHeight, suspension.strokeLength);
   const sagFrontM = (sprungMassKg * body.frontWeightRatio * GRAVITY_MS2) / springN;
   const sagRearM = (sprungMassKg * (1 - body.frontWeightRatio) * GRAVITY_MS2) / springN;
@@ -65,7 +68,7 @@ export function computeStaticState(vehicle: VehicleConfig): StaticState {
     heightFrontM,
     heightRearM,
     rideHeightM: (heightFrontM + heightRearM) / 2,
-    isBottomedOutAtStart: maxSagM >= suspension.strokeLength * BOTTOM_OUT_ENTER_RATIO,
+    isBottomedOutAtStart: maxSagM * effective.suspensionShare >= suspension.strokeLength * BOTTOM_OUT_ENTER_RATIO,
   };
 }
 

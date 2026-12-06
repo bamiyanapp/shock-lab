@@ -131,13 +131,13 @@ export class SimulationSession {
       GROUND_Y
     );
     const { chassis, frontWheel, rearWheel } = this.bodies;
-    const { body, suspension } = options.vehicle;
+    const { body, suspension, tire } = options.vehicle;
     const arms = getAxleArmsPx(body);
     const sprungMassKg = getSprungMassKg(body.weightKg);
     const anchorOffsets = computeAnchorOffsetsPx(computeStaticState(options.vehicle));
     this.suspensions = {
-      front: new SuspensionAxle(chassis, frontWheel, arms.front, suspension, sprungMassKg, body.frontWeightRatio, anchorOffsets.front),
-      rear: new SuspensionAxle(chassis, rearWheel, -arms.rear, suspension, sprungMassKg, 1 - body.frontWeightRatio, anchorOffsets.rear),
+      front: new SuspensionAxle(chassis, frontWheel, arms.front, suspension, tire, sprungMassKg, body.frontWeightRatio, anchorOffsets.front),
+      rear: new SuspensionAxle(chassis, rearWheel, -arms.rear, suspension, tire, sprungMassKg, 1 - body.frontWeightRatio, anchorOffsets.rear),
     };
     Matter.World.add(this.engine.world, [
       ...terrainBodies,

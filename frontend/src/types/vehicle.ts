@@ -33,8 +33,10 @@ export interface SuspensionParams {
 export interface TireParams {
   /** タイヤ径(m) */
   diameter: number;
-  /** タイヤ剛性(N/m) */
+  /** タイヤ剛性(N/m)。基準の扁平率（55%）のときの上下のバネ定数 */
   stiffness: number;
+  /** 扁平率(%)。タイヤの側面の厚さ。高いほど柔らかく、衝撃を吸収する（issue #636） */
+  aspectRatio: number;
 }
 
 export type TerrainType =

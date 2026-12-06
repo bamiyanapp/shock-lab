@@ -1,3 +1,4 @@
+import { computeEffectiveSuspension } from "../physics/tireModel";
 import { describe, expect, it, beforeEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -77,7 +78,9 @@ describe("ControlPanel", () => {
     render(<Panels />);
     // ばね上質量 = 車重 - 160kg、4輪ぶんのバネ・ダンパーで支える（docs/physics-model.md）。
     const { weightKg } = useSimulationStore.getState().vehicle.body;
-    const { springConstant, damperCoefficient } = useSimulationStore.getState().vehicle.suspension;
+    // タイヤを直列にしたバネ・ダンパーで求める（issue #636）。
+    const { suspension, tire } = useSimulationStore.getState().vehicle;
+    const { springConstant, damperCoefficient } = computeEffectiveSuspension(suspension, tire);
     const sprungMassKg = weightKg - 160;
     const expectedFrequencyHz = ((1 / (2 * Math.PI)) * Math.sqrt((4 * springConstant) / sprungMassKg)).toFixed(2);
     const expectedDampingRatio = ((4 * damperCoefficient) / (2 * Math.sqrt(4 * springConstant * sprungMassKg))).toFixed(2);

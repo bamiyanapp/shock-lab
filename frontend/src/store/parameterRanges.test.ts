@@ -36,8 +36,17 @@ describe("sanitizeVehicleConfig", () => {
       DEFAULT_VEHICLE
     );
     expect(result.body.weightKg).toBe(500);
-    expect(result.suspension.springConstant).toBe(300000);
+    expect(result.suspension.springConstant).toBe(100000);
     expect(result.tire.diameter).toBeCloseTo(0.4);
+  });
+
+  it("タイヤの扁平率の範囲は、25〜90%。範囲外は丸め、古い共有URL（扁平率なし）は既定値になる（issue #636）", () => {
+    expect(PARAMETER_RANGES.aspectRatio).toEqual({ min: 25, max: 90, step: 5 });
+    const read = (aspectRatio: unknown) =>
+      sanitizeVehicleConfig({ tire: { aspectRatio } }, DEFAULT_VEHICLE).tire.aspectRatio;
+    expect(read(500)).toBe(90);
+    expect(read(1)).toBe(25);
+    expect(read(undefined)).toBe(DEFAULT_VEHICLE.tire.aspectRatio);
   });
 
   it("ストローク量の範囲は、0.05〜1.0 m（最大100cm。issue #639）", () => {

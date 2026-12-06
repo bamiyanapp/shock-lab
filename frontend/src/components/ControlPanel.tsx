@@ -98,6 +98,15 @@ export function ControlPanel() {
         onChange={(powerKw) => setVehicle({ body: { ...vehicle.body, powerKw } })}
       />
       <SliderRow
+        label="タイヤの扁平率"
+        unit="%"
+        min={PARAMETER_RANGES.aspectRatio.min}
+        max={PARAMETER_RANGES.aspectRatio.max}
+        step={PARAMETER_RANGES.aspectRatio.step}
+        value={vehicle.tire.aspectRatio}
+        onChange={(aspectRatio) => setVehicle({ tire: { ...vehicle.tire, aspectRatio } })}
+      />
+      <SliderRow
         label="ホイールベース"
         unit="m"
         min={PARAMETER_RANGES.wheelbase.min}
