@@ -1,3 +1,10 @@
+# [1.47.0](https://github.com/bamiyanapp/shock-lab/compare/v1.46.0...v1.47.0) (2026-12-06)
+
+
+### Features
+
+* **vehicle:** タイヤの扁平率と衝撃吸収、ばね定数の最大100kN/m ([#649](https://github.com/bamiyanapp/shock-lab/issues/649)) ([49d08f7](https://github.com/bamiyanapp/shock-lab/commit/49d08f780c43d8dd3958970b2bf04e66a9b538f5)), closes [#636](https://github.com/bamiyanapp/shock-lab/issues/636) [#648](https://github.com/bamiyanapp/shock-lab/issues/648)
+
 # [1.46.0](https://github.com/bamiyanapp/shock-lab/compare/v1.45.1...v1.46.0) (2026-12-06)
 
 
