@@ -1,3 +1,10 @@
+# [1.46.0](https://github.com/bamiyanapp/shock-lab/compare/v1.45.1...v1.46.0) (2026-12-06)
+
+
+### Features
+
+* **vehicle:** 馬力の追加と、速度設定の最高速度化 ([#646](https://github.com/bamiyanapp/shock-lab/issues/646)) ([e19adfe](https://github.com/bamiyanapp/shock-lab/commit/e19adfefda933a84dba2691b0f180e232366d8a7)), closes [#634](https://github.com/bamiyanapp/shock-lab/issues/634) [#635](https://github.com/bamiyanapp/shock-lab/issues/635)
+
 ## [1.45.1](https://github.com/bamiyanapp/shock-lab/compare/v1.45.0...v1.45.1) (2026-12-06)
 
 
