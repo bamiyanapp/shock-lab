@@ -7,6 +7,8 @@ import { computeFreeLengthM } from "./vehicleGeometry";
 // スライダー値は1輪あたり。2Dの1軸は左右2輪ぶんなので2倍する。
 const WHEELS_PER_AXLE = 2;
 const STEP_SECONDS = 1 / STEPS_PER_SECOND;
+/** タイヤのバネの力を求めるときの、縮みの上限(m)。これを超えても、力は増えない */
+const MAX_TIRE_FORCE_DEFLECTION_M = 0.3;
 
 /**
  * 1軸ぶんのサスペンション。Matter.Constraintのstiffness/dampingではなく、バネ・ダンパーの
@@ -27,11 +29,12 @@ export class SuspensionAxle {
   private readonly tireSpringN: number;
   private readonly tireDamperNs: number;
   /**
-   * タイヤの縮み[m]。サスペンションと直列のため、全体の縮みのうち、タイヤが受け持つぶん。
-   * ストローク = 全体の縮み − タイヤの縮み（issue #636・#651）。最初のtickで、静止時の釣り合いの値にする。
+   * サスペンションの縮み（ストローク）[m]。タイヤと直列のため、全体の縮みのうち、サスペンションが受け持つぶん。
+   * タイヤの縮みは、全体の縮み（位置から求める）から、これを引いた値になる（issue #636・#651）。
+   * 最初のtickで、静止時の釣り合いの値にする。
    */
-  private tireDeflectionM = 0;
-  private isTireDeflectionInitialized = false;
+  private travelM = 0;
+  private isTravelInitialized = false;
 
   constructor(
     chassis: Matter.Body,
@@ -91,7 +94,7 @@ export class SuspensionAxle {
 
   /** ストローク[m]。縮むと正。タイヤの縮みを除いた、サスペンションの縮み */
   getCompression(): number {
-    return this.getTotalCompression() - this.tireDeflectionM;
+    return this.travelM;
   }
 
   /** タイヤとサスペンションを合わせた、全体の縮み[m]。バネの力は、これで決まる */
@@ -114,26 +117,30 @@ export class SuspensionAxle {
 
   /**
    * サスペンション（バネ・ダンパー）と、タイヤ（バネ・ダンパー）を直列につないだ、伝わる力[N]を求める（issue #651）。
-   * 2つは同じ力を伝え、縮みが足し合わさる。タイヤの縮みをδとすると、つり合いは、
-   *   バネ×(全体の縮み−δ) + 減衰×(全体の縮む速さ−δの速さ) = タイヤのバネ×δ + タイヤの減衰×δの速さ
-   * これをδの速さについて解き、陰解法（後退オイラー）でδを進める。減衰が大きくても発散しない。
-   * 減衰が大きいと、サスペンションは動かない固い部品に近づき、縮みの変化はタイヤだけが受け持つ。
+   * 2つは同じ力を伝え、縮みが足し合わさる。サスペンションの縮みをxs、全体の縮みをxとすると、つり合いは、
+   *   バネ×xs + 減衰×xsの速さ = タイヤのバネ×(x−xs) + タイヤの減衰×(xの速さ−xsの速さ)
+   * これをxsの速さについて解き、陰解法（後退オイラー）でxsを進める。減衰が大きくても発散しない。
+   * タイヤの縮み（x−xs）は、実際の位置から求める。速度の積分で持つと、衝突解決による位置のずれで
+   * 本当の縮みから離れ、暴走する。減衰が大きいと、サスペンションは動かない固い部品に近づく。
    * 減衰係数を単純に直列合成すると、小さいほう（タイヤ）に引きずられ、大きな減衰が効かなくなる。
    */
   private solveTransmittedForceN(totalCompressionM: number, compressionSpeed: number): number {
-    if (!this.isTireDeflectionInitialized) {
-      // 静止時の釣り合い: タイヤの縮み = バネ ÷ (バネ + タイヤのバネ) × 全体の縮み
-      this.tireDeflectionM = (this.springN / (this.springN + this.tireSpringN)) * totalCompressionM;
-      this.isTireDeflectionInitialized = true;
+    if (!this.isTravelInitialized) {
+      // 静止時の釣り合い: サスペンションの縮み = タイヤのバネ ÷ (バネ + タイヤのバネ) × 全体の縮み
+      this.travelM = (this.tireSpringN / (this.springN + this.tireSpringN)) * totalCompressionM;
+      this.isTravelInitialized = true;
     }
     const dampers = this.damperNs + this.tireDamperNs;
-    const drive = (this.springN * totalCompressionM + this.damperNs * compressionSpeed) / dampers;
-    const next =
-      (this.tireDeflectionM + STEP_SECONDS * drive) /
-      (1 + (STEP_SECONDS * (this.springN + this.tireSpringN)) / dampers);
-    const tireSpeed = (next - this.tireDeflectionM) / STEP_SECONDS;
-    this.tireDeflectionM = next;
-    return this.tireSpringN * next + this.tireDamperNs * tireSpeed;
+    const drive = (this.tireSpringN * totalCompressionM + this.tireDamperNs * compressionSpeed) / dampers;
+    const unclamped =
+      (this.travelM + STEP_SECONDS * drive) / (1 + (STEP_SECONDS * (this.springN + this.tireSpringN)) / dampers);
+    // バンプストップ: ストロークは±strokeを超えない。そのとき、力はタイヤだけが伝える。
+    const next = Math.max(-this.strokeM, Math.min(this.strokeM, unclamped));
+    const travelSpeed = (next - this.travelM) / STEP_SECONDS;
+    this.travelM = next;
+    // 縮みが大きすぎても、力は上限で頭打ちにする。位置が大きくずれたときに、力が暴走しないため。
+    const tireDeflectionM = Math.max(-MAX_TIRE_FORCE_DEFLECTION_M, Math.min(MAX_TIRE_FORCE_DEFLECTION_M, totalCompressionM - next));
+    return this.tireSpringN * tireDeflectionM + this.tireDamperNs * (compressionSpeed - travelSpeed);
   }
 
   /** beforeUpdateで呼ぶ。バネ・ダンパーの力を車体のアンカー点とタイヤへ加える */
@@ -152,38 +159,27 @@ export class SuspensionAxle {
     Matter.Body.applyForce(this.wheel, this.wheel.position, { x: axis.x * force, y: axis.y * force });
   }
 
-  /** afterUpdateで呼ぶ。ストローク制限（バンプストップ）と横方向の拘束を適用する */
+  /** afterUpdateで呼ぶ。横方向の拘束を適用する */
   constrain(): void {
     const { axis, perp } = this.basis();
     const anchor = this.anchor();
     const anchorVelocity = this.anchorVelocity();
     const relX = this.wheel.position.x - anchor.x;
     const relY = this.wheel.position.y - anchor.y;
-    const length = relX * axis.x + relY * axis.y;
     const lateral = relX * perp.x + relY * perp.y;
 
-    // 軸方向: 圧縮量が±strokeを超えたら限界位置へ戻す
-    const compressionM = (this.restLengthPx - length) / PIXELS_PER_METER;
-    // サスペンションのストローク（全体の縮み−タイヤの縮み）が、±strokeを超えないようにする。
-    const tireM = this.tireDeflectionM;
-    const clampedCompressionM = Math.max(tireM - this.strokeM, Math.min(tireM + this.strokeM, compressionM));
-    const targetLength = this.restLengthPx - clampedCompressionM * PIXELS_PER_METER;
-    const axialShift = targetLength - length;
+    // 軸方向は、位置も速度も変えない。ストロークの限界（バンプストップ）は、applyForcesが、サスペンションの
+    // 縮みに掛ける。位置を押し戻すと、タイヤが地面へ押し込まれ、衝突の解決と打ち消し合って暴走する（issue #655）。
     const wheelVelocity = Matter.Body.getVelocity(this.wheel);
     const wheelVelocityRelative = { x: wheelVelocity.x - anchorVelocity.x, y: wheelVelocity.y - anchorVelocity.y };
-    let axialVelocity = wheelVelocityRelative.x * axis.x + wheelVelocityRelative.y * axis.y;
-    // 限界を超えようとしていた向きの相対速度のみ0にする（バンプストップは非弾性）
-    if (compressionM !== clampedCompressionM) {
-      const movingOutward = compressionM > 0 ? axialVelocity < 0 : axialVelocity > 0;
-      if (movingOutward) axialVelocity = 0;
-    }
+    const axialVelocity = wheelVelocityRelative.x * axis.x + wheelVelocityRelative.y * axis.y;
     // 横方向: アンカーの横速度へ合わせ、位置のずれを0にする
     const lateralVelocity = 0;
 
     // 速度（位置の差分）を保ったまま位置だけをずらす（setPositionの既定動作）。
     Matter.Body.setPosition(this.wheel, {
-      x: this.wheel.position.x + axis.x * axialShift - perp.x * lateral,
-      y: this.wheel.position.y + axis.y * axialShift - perp.y * lateral,
+      x: this.wheel.position.x - perp.x * lateral,
+      y: this.wheel.position.y - perp.y * lateral,
     });
     Matter.Body.setVelocity(this.wheel, {
       x: anchorVelocity.x + axis.x * axialVelocity + perp.x * lateralVelocity,

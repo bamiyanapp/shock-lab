@@ -206,4 +206,25 @@ describe("サスペンション物理モデル", () => {
     expect(offsetAfter1s(3000)).toBeLessThan(0.02);
     expect(offsetAfter1s(PARAMETER_RANGES.damperCoefficient.max)).toBeGreaterThan(0.03);
   });
+
+  it("10. 減衰が最大でも、バンプで車体が跳ね上がって暴走しない（issue #655）", () => {
+    for (const preset of VEHICLE_PRESETS) {
+      const suspension = { ...preset.config.suspension, damperCoefficient: PARAMETER_RANGES.damperCoefficient.max };
+      for (const terrain of ["smallBump", "largeBump"] as const) {
+        const session = createSession({ ...preset.config, suspension }, terrain, 10);
+        let maxUpwardSpeed = 0;
+        let highestRiseM = 0;
+        const startY = session.bodies.chassis.position.y;
+        for (let i = 0; i < 2000; i += 1) {
+          const { events } = session.stepForTest();
+          maxUpwardSpeed = Math.max(maxUpwardSpeed, -session.bodies.chassis.velocity.y);
+          highestRiseM = Math.max(highestRiseM, (startY - session.bodies.chassis.position.y) / 60);
+          if (events.some((event) => event.type === "goal" || event.type === "retire")) break;
+        }
+        // 固い車でも、バンプの高さ（約0.3m）を越えるぶんの跳ね上がりで、10m/sを超えない。
+        expect(maxUpwardSpeed, `${preset.id} ${terrain}`).toBeLessThan(10);
+        expect(highestRiseM, `${preset.id} ${terrain}`).toBeLessThan(5);
+      }
+    }
+  });
 });
