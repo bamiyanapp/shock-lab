@@ -172,7 +172,9 @@ describe("SimulationSession", () => {
     });
 
     it("急な斜面（ジャンプ台）では、速度が大きく落ちる（issue #516）", () => {
-      expect(minSpeedAfterReachingTarget("jumpRamp")).toBeLessThan(5);
+      // 高さ1.5mの斜面を10m/sで登ると、位置エネルギーのぶんだけで、約8.4m/sまで落ちる（v²=100-2·9.8·1.5）。
+      // 以前の5未満は、タイヤが地面へめり込んで、余計に減速していたため（issue #633で解消）。
+      expect(minSpeedAfterReachingTarget("jumpRamp")).toBeLessThan(8.5);
     });
 
     it("stuck: 速度0で5秒(300tick)前進できないと、300tick目以降に発火する（開始直後は判定しない）", () => {

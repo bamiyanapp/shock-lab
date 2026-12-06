@@ -12,6 +12,7 @@ import { computeAirDragDeceleration } from "./resistance";
 import { createScenery, createParallaxLayers, type SceneryItem, type ParallaxLayer } from "./scenery";
 import { spawnDustBurst, advanceDustParticles, type DustParticle } from "./impactEffects";
 import { computeResultRank } from "./resultRank";
+import { collisionPartsOf, resolveWheelPenetration } from "./wheelGroundResolver";
 import { WheelContactTracker } from "./wheelContactTracker";
 import { HISTORY_SAMPLE_TICKS, MAX_HISTORY_SAMPLES, PIXELS_PER_METER, STEPS_PER_SECOND, normalizeAngleRad } from "./units";
 
@@ -95,6 +96,7 @@ export class SimulationSession {
   private readonly wheelContactTracker: WheelContactTracker;
   private readonly recentVerticalAccelerations: number[] = [];
   private readonly startX: number;
+  private readonly groundParts: Matter.Body[];
   private readonly recentChassisX: number[] = [];
   private overturnedTicks = 0;
   // 履歴の区間（6tick）内の、絶対値が最大だった値
@@ -118,6 +120,7 @@ export class SimulationSession {
 
     const terrainBodies = createTerrain(options.terrainType, GROUND_Y);
     this.terrainBodies = terrainBodies;
+    this.groundParts = collisionPartsOf(terrainBodies);
     this.scenery = createScenery(COURSE_LENGTH_PX);
     this.parallaxLayers = createParallaxLayers(COURSE_LENGTH_PX);
     this.bodies = createVehicleBodies(
@@ -167,6 +170,10 @@ export class SimulationSession {
   private readonly constrainSuspensions = () => {
     this.suspensions.front.constrain();
     this.suspensions.rear.constrain();
+    // ストローク制限がタイヤを地面へ押し込むことがあるため、めり込みを押し戻す（issue #633）。
+    const { chassis, frontWheel, rearWheel } = this.bodies;
+    resolveWheelPenetration(frontWheel, chassis, this.groundParts);
+    resolveWheelPenetration(rearWheel, chassis, this.groundParts);
   };
 
   /** engineのafterUpdateで呼ぶ1tickぶんの処理 */
