@@ -1,3 +1,10 @@
+## [1.47.1](https://github.com/bamiyanapp/shock-lab/compare/v1.47.0...v1.47.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **physics:** 減衰が大きくても、路面へ綺麗に追従してしまう不具合を修正 ([#652](https://github.com/bamiyanapp/shock-lab/issues/652)) ([8932ae4](https://github.com/bamiyanapp/shock-lab/commit/8932ae41ac458ab12e83aa17715982fd3f1046f2)), closes [#651](https://github.com/bamiyanapp/shock-lab/issues/651)
+
 # [1.47.0](https://github.com/bamiyanapp/shock-lab/compare/v1.46.0...v1.47.0) (2026-12-06)
 
 
