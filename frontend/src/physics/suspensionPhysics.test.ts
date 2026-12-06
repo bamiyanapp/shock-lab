@@ -227,4 +227,29 @@ describe("サスペンション物理モデル", () => {
       }
     }
   });
+
+  it("11. ばね最弱・減衰最大・ストローク最大でも、大きいバンプで車体が跳ねない（issue #657）", () => {
+    // 減衰が大きいと、サスペンションは固い部品になり、衝撃をそのまま車体へ伝えていた（約1.35m跳ねた）。
+    // ダンパーの力に上限（逃がし弁）があるため、速い動きでは、力が頭打ちになる。
+    const vehicle = config({
+      suspension: {
+        springConstant: PARAMETER_RANGES.springConstant.min,
+        damperCoefficient: PARAMETER_RANGES.damperCoefficient.max,
+        strokeLength: PARAMETER_RANGES.strokeLength.max,
+        mountHeight: 0.2,
+      },
+    });
+    const session = createSession(vehicle, "largeBump", 10);
+    const startY = session.bodies.chassis.position.y;
+    let highestRiseM = 0;
+    let maxUpwardSpeed = 0;
+    for (let i = 0; i < 3000; i += 1) {
+      const { events } = session.stepForTest();
+      highestRiseM = Math.max(highestRiseM, (startY - session.bodies.chassis.position.y) / 60);
+      maxUpwardSpeed = Math.max(maxUpwardSpeed, -session.bodies.chassis.velocity.y);
+      if (events.some((event) => event.type === "goal" || event.type === "retire")) break;
+    }
+    expect(highestRiseM).toBeLessThan(0.5);
+    expect(maxUpwardSpeed).toBeLessThan(2);
+  });
 });

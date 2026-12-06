@@ -1,12 +1,14 @@
 import Matter from "matter-js";
 import type { SuspensionParams, TireParams } from "../types/vehicle";
 import { tireDamperCoefficient, tireSpringConstant } from "./tireModel";
-import { NEWTON_TO_MATTER_FORCE, PIXELS_PER_METER, STEPS_PER_SECOND } from "./units";
+import { GRAVITY_MS2, NEWTON_TO_MATTER_FORCE, PIXELS_PER_METER, STEPS_PER_SECOND } from "./units";
 import { computeFreeLengthM } from "./vehicleGeometry";
 
 // スライダー値は1輪あたり。2Dの1軸は左右2輪ぶんなので2倍する。
 const WHEELS_PER_AXLE = 2;
 const STEP_SECONDS = 1 / STEPS_PER_SECOND;
+/** ダンパーの力の上限（その軸が支える荷重の何倍か）。これを超える速い動きでは、力が増えない */
+const DAMPER_MAX_FORCE_G = 1.5;
 /** タイヤのバネの力を求めるときの、縮みの上限(m)。これを超えても、力は増えない */
 const MAX_TIRE_FORCE_DEFLECTION_M = 0.3;
 
@@ -28,6 +30,8 @@ export class SuspensionAxle {
   private readonly damperNs: number;
   private readonly tireSpringN: number;
   private readonly tireDamperNs: number;
+  /** ダンパーの力の上限[N]。実車の逃がし弁（ブローオフ）の近似。速い動きでは、力が頭打ちになる（issue #657） */
+  private readonly damperMaxForceN: number;
   /**
    * サスペンションの縮み（ストローク）[m]。タイヤと直列のため、全体の縮みのうち、サスペンションが受け持つぶん。
    * タイヤの縮みは、全体の縮み（位置から求める）から、これを引いた値になる（issue #636・#651）。
@@ -42,6 +46,7 @@ export class SuspensionAxle {
     armPx: number,
     params: SuspensionParams,
     tire: TireParams,
+    axleSprungMassKg: number,
     anchorOffsetPx = 0
   ) {
     this.chassis = chassis;
@@ -55,6 +60,7 @@ export class SuspensionAxle {
     this.damperNs = WHEELS_PER_AXLE * params.damperCoefficient;
     this.tireSpringN = WHEELS_PER_AXLE * tireSpringConstant(tire);
     this.tireDamperNs = WHEELS_PER_AXLE * tireDamperCoefficient(tire);
+    this.damperMaxForceN = DAMPER_MAX_FORCE_G * axleSprungMassKg * GRAVITY_MS2;
   }
 
   /** 車体の向きから求めた、軸方向（下向き）と、それに垂直な方向の単位ベクトル */
@@ -132,8 +138,18 @@ export class SuspensionAxle {
     }
     const dampers = this.damperNs + this.tireDamperNs;
     const drive = (this.tireSpringN * totalCompressionM + this.tireDamperNs * compressionSpeed) / dampers;
-    const unclamped =
-      (this.travelM + STEP_SECONDS * drive) / (1 + (STEP_SECONDS * (this.springN + this.tireSpringN)) / dampers);
+    const stiffness = this.springN + this.tireSpringN;
+    let unclamped = (this.travelM + STEP_SECONDS * drive) / (1 + (STEP_SECONDS * stiffness) / dampers);
+    // ダンパーの力に上限を設ける（逃がし弁）。上限を超えるときは、ダンパーを、上限の一定の力に置き換えて解き直す。
+    // 遅い動きには強く効き（戻りがゆっくり）、バンプのような速い動きでは、車体へ伝わる力が頭打ちになる。
+    const damperForceN = (this.damperNs * (unclamped - this.travelM)) / STEP_SECONDS;
+    if (Math.abs(damperForceN) > this.damperMaxForceN) {
+      const capped = Math.sign(damperForceN) * this.damperMaxForceN;
+      const tireDriveN = this.tireSpringN * totalCompressionM + this.tireDamperNs * compressionSpeed - capped;
+      unclamped =
+        (this.travelM + (STEP_SECONDS * tireDriveN) / this.tireDamperNs) /
+        (1 + (STEP_SECONDS * stiffness) / this.tireDamperNs);
+    }
     // バンプストップ: ストロークは±strokeを超えない。そのとき、力はタイヤだけが伝える。
     const next = Math.max(-this.strokeM, Math.min(this.strokeM, unclamped));
     const travelSpeed = (next - this.travelM) / STEP_SECONDS;
