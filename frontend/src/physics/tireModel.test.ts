@@ -37,18 +37,24 @@ describe("タイヤの衝撃吸収（issue #636）", () => {
     expect(low.suspensionShare).toBeLessThan(1);
   });
 
-  it("扁平率が高いほど、小さなバンプでの最大衝撃が小さい（走って確かめる）", () => {
-    const maxImpactWith = (aspectRatio: number) => {
-      const vehicle = { ...SEDAN, tire: tire(aspectRatio) };
-      const session = new SimulationSession({ vehicle, terrainType: "smallBump", getSpeed: () => 15, random: () => 0.5 });
-      let result: { maxImpact: number } | null = null;
-      for (let i = 0; i < 4000 && !result; i += 1) {
-        const goal = session.stepForTest().events.find((event) => event.type === "goal");
-        if (goal?.type === "goal") result = goal.result;
+  it("硬いサスペンションでは、扁平率が高いほど、小さなバンプでの最大衝撃が小さい（走って確かめる）", () => {
+    // 柔らかいサスペンションでは、サスペンションが衝撃をほぼ吸収し、タイヤの差は小さい。硬いと、差が出る。
+    const stiffSuspension = { ...SEDAN.suspension, springConstant: 100000, damperCoefficient: 10000 };
+    const totalMaxImpactWith = (aspectRatio: number) => {
+      let total = 0;
+      for (const speed of [8, 12, 16, 20]) {
+        const vehicle = { ...SEDAN, suspension: stiffSuspension, tire: tire(aspectRatio) };
+        const session = new SimulationSession({ vehicle, terrainType: "smallBump", getSpeed: () => speed, random: () => 0.5 });
+        let result: { maxImpact: number } | null = null;
+        for (let i = 0; i < 4000 && !result; i += 1) {
+          const goal = session.stepForTest().events.find((event) => event.type === "goal");
+          if (goal?.type === "goal") result = goal.result;
+        }
+        session.dispose();
+        total += result?.maxImpact ?? Number.NaN;
       }
-      session.dispose();
-      return result?.maxImpact ?? Number.NaN;
+      return total;
     };
-    expect(maxImpactWith(80)).toBeLessThan(maxImpactWith(30));
+    expect(totalMaxImpactWith(90)).toBeLessThan(totalMaxImpactWith(25));
   });
 });

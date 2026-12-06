@@ -195,4 +195,15 @@ describe("サスペンション物理モデル", () => {
       }
     }
   });
+
+  it("9. 減衰が最大なら、車体を持ち上げて離したあとの戻りが遅い（issue #651）", () => {
+    // 減衰が小さいと、1秒後には元の位置の近くへ戻る。減衰が最大だと、サスペンションはほとんど動かず、持ち上がったまま。
+    const lift = 0.05;
+    const offsetAfter1s = (damperCoefficient: number) => {
+      const offsets = dropFromLift(config({ suspension: { damperCoefficient } }), lift, 60);
+      return Math.abs(offsets[offsets.length - 1]);
+    };
+    expect(offsetAfter1s(3000)).toBeLessThan(0.02);
+    expect(offsetAfter1s(PARAMETER_RANGES.damperCoefficient.max)).toBeGreaterThan(0.03);
+  });
 });
