@@ -40,13 +40,17 @@ describe("sanitizeVehicleConfig", () => {
     expect(result.tire.diameter).toBeCloseTo(0.4);
   });
 
-  it("ダンパー減衰の範囲は、100〜200000 N·s/m（最大は、20000の10倍。issue #595）", () => {
-    expect(PARAMETER_RANGES.damperCoefficient).toEqual({ min: 100, max: 200000, step: 100 });
+  it("ストローク量の範囲は、0.05〜1.0 m（最大100cm。issue #639）", () => {
+    expect(PARAMETER_RANGES.strokeLength).toEqual({ min: 0.05, max: 1.0, step: 0.01 });
+  });
+
+  it("ダンパー減衰の範囲は、100〜1000000 N·s/m（最大1000kN·s/m。issue #595・#639）", () => {
+    expect(PARAMETER_RANGES.damperCoefficient).toEqual({ min: 100, max: 1000000, step: 1000 });
     const read = (damperCoefficient: number) =>
       sanitizeVehicleConfig({ suspension: { damperCoefficient } }, DEFAULT_VEHICLE).suspension.damperCoefficient;
-    expect(read(200000)).toBe(200000);
+    expect(read(1000000)).toBe(1000000);
     expect(read(150000)).toBe(150000);
-    expect(read(1e9)).toBe(200000);
+    expect(read(1e9)).toBe(1000000);
     expect(read(1)).toBe(100);
   });
 
