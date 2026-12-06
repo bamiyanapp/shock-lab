@@ -51,6 +51,7 @@ canvasの描画（底付きのフラッシュ・カメラ振動）は、スト�
 | ファイル | 内容 |
 |---|---|
 | `public/sw.js` | Service Worker |
+| `src/components/BuildUpdateNotifier.tsx` | 新しいビルドの検知（index.htmlのスクリプト名を比べる。sw.jsが変わらないデプロイ用。issue #643） |
 | `src/components/UpdateNotifier.jsx` | 更新通知 |
 | `src/components/ShareButton.jsx` | 共有ボタン |
 | `src/components/ErrorBoundary.jsx` | 描画例外時の再読み込み画面 |
