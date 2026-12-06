@@ -5,7 +5,7 @@ import { computeStaticState } from "./vehicleGeometry";
 import type { VehicleBodyParams } from "../types/vehicle";
 
 const suspension = { springConstant: 30000, damperCoefficient: 3000, strokeLength: 0.25, mountHeight: 0.19 };
-const tire = { diameter: 0.6, stiffness: 200000 };
+const tire = { diameter: 0.6, stiffness: 200000, aspectRatio: 55 };
 const body = (overrides: Partial<VehicleBodyParams> = {}): VehicleBodyParams => ({
   weightKg: 1200,
   powerKw: 90,
@@ -69,8 +69,8 @@ describe("createVehicleBodies", () => {
   });
 
   it("increases tire restitution as tire stiffness increases", () => {
-    const soft = create(body(), { diameter: 0.6, stiffness: 50000 });
-    const stiff = create(body(), { diameter: 0.6, stiffness: 400000 });
+    const soft = create(body(), { diameter: 0.6, stiffness: 50000, aspectRatio: 55 });
+    const stiff = create(body(), { diameter: 0.6, stiffness: 400000, aspectRatio: 55 });
     expect(stiff.frontWheel.restitution).toBeGreaterThan(soft.frontWheel.restitution);
   });
 });

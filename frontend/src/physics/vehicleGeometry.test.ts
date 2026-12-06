@@ -1,3 +1,4 @@
+import { computeEffectiveSuspension } from "./tireModel";
 import { describe, expect, it } from "vitest";
 import {
   FREE_LENGTH_BASE_M,
@@ -42,11 +43,12 @@ describe("computeStaticState（issue #557）", () => {
     expect(long.rideHeightM - short.rideHeightM).toBeCloseTo(0.1, 10);
   });
 
-  it("静止時のたわみ = ばね上質量×荷重配分×重力 ÷ (2×バネ定数)", () => {
+  it("静止時のたわみ = ばね上質量×荷重配分×重力 ÷ (2×直列のバネ定数。issue #636)", () => {
     const state = computeStaticState(SEDAN);
-    // ばね上質量 1040kg、前0.55。1040 × 0.55 × 9.8 ÷ 60000
-    expect(state.sagFrontM).toBeCloseTo((1040 * 0.55 * 9.8) / 60000, 10);
-    expect(state.sagRearM).toBeCloseTo((1040 * 0.45 * 9.8) / 60000, 10);
+    // ばね上質量 1040kg、前0.55。サスペンションとタイヤを直列にしたバネ定数で割る。
+    const effectiveSpring = computeEffectiveSuspension(SEDAN.suspension, SEDAN.tire).springConstant;
+    expect(state.sagFrontM).toBeCloseTo((1040 * 0.55 * 9.8) / (2 * effectiveSpring), 10);
+    expect(state.sagRearM).toBeCloseTo((1040 * 0.45 * 9.8) / (2 * effectiveSpring), 10);
   });
 
   it("実際の車高 = 自由長 − たわみ（前後の平均）", () => {

@@ -3,6 +3,7 @@ import Matter from "matter-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SimulationSession } from "./simulationSession";
 import { createWorld } from "./world";
+import { computeEffectiveSuspension } from "./tireModel";
 import { computeSuspensionTheory } from "./suspensionTheory";
 import { PARAMETER_RANGES } from "../store/parameterRanges";
 import { VEHICLE_PRESETS } from "../store/vehiclePresets";
@@ -71,9 +72,10 @@ describe("サスペンション物理モデル", () => {
       last = session.stepForTest().metrics;
       if (i >= 120) recentAbsG.push(Math.abs(last.verticalG));
     }
-    // 圧縮量は、静止時のたわみに等しい（釣り合いの位置から動かない）。
-    expect(Math.abs(last.suspensionStroke - sagFrontM)).toBeLessThan(0.01);
-    expect(Math.abs(last.rearSuspensionStroke - sagRearM)).toBeLessThan(0.01);
+    // ストロークは、静止時のたわみのうち、サスペンションが受け持つぶんに等しい（釣り合いの位置から動かない）。
+    const { suspensionShare } = computeEffectiveSuspension(SEDAN.suspension, SEDAN.tire);
+    expect(Math.abs(last.suspensionStroke - sagFrontM * suspensionShare)).toBeLessThan(0.01);
+    expect(Math.abs(last.rearSuspensionStroke - sagRearM * suspensionShare)).toBeLessThan(0.01);
     expect(recentAbsG.reduce((a, b) => a + b, 0) / recentAbsG.length).toBeLessThan(0.02);
   });
 

@@ -1,5 +1,6 @@
 import { useSimulationStore } from "../store/simulationStore";
 import { computeSuspensionTheory } from "../physics/suspensionTheory";
+import { computeEffectiveSuspension } from "../physics/tireModel";
 import { computeStaticState } from "../physics/vehicleGeometry";
 import { PARAMETER_RANGES } from "../store/parameterRanges";
 import { SliderRow } from "./SliderRow";
@@ -14,9 +15,11 @@ export function SuspensionPanel() {
   const vehicle = useSimulationStore((state) => state.vehicle);
   const setVehicle = useSimulationStore((state) => state.setVehicle);
   const staticState = computeStaticState(vehicle);
+  // 理論値は、タイヤを直列にしたバネ・ダンパーで求める（実際のシミュレーションと同じ。issue #636）。
+  const effective = computeEffectiveSuspension(vehicle.suspension, vehicle.tire);
   const { naturalFrequencyHz, dampingRatio } = computeSuspensionTheory(
-    vehicle.suspension.springConstant,
-    vehicle.suspension.damperCoefficient,
+    effective.springConstant,
+    effective.damperCoefficient,
     vehicle.body.weightKg
   );
 

@@ -14,11 +14,12 @@ export const PARAMETER_RANGES = {
   frontWeightRatio: { min: 0.3, max: 0.7, step: 0.01 },
   centerOfGravityHeight: { min: 0.2, max: 1.5, step: 0.05 },
   wheelbase: { min: 1.8, max: 5.0, step: 0.1 },
-  springConstant: { min: 5000, max: 300000, step: 1000 },
+  springConstant: { min: 5000, max: 100000, step: 1000 },
   damperCoefficient: { min: 100, max: 1000000, step: 1000 },
   strokeLength: { min: 0.05, max: 1.0, step: 0.01 },
   mountHeight: { min: 0, max: 0.5, step: 0.01 },
   diameter: { min: 0.4, max: 1.2, step: 0.05 },
+  aspectRatio: { min: 25, max: 90, step: 5 },
   stiffness: { min: 100000, max: 400000, step: 10000 },
   speed: { min: 5, max: 30, step: 1 },
 } as const satisfies Record<string, ParameterRange>;
@@ -75,7 +76,7 @@ export function sanitizeVehicleConfig(input: unknown, fallback: VehicleConfig): 
       "strokeLength",
       "mountHeight",
     ]),
-    tire: sanitizeGroup(source.tire, fallback.tire, ["diameter", "stiffness"]),
+    tire: sanitizeGroup(source.tire, fallback.tire, ["diameter", "stiffness", "aspectRatio"]),
   };
   return convertLegacyRideHeight(config, asRecord(source.suspension));
 }

@@ -1,5 +1,6 @@
 import Matter from "matter-js";
-import type { SuspensionParams } from "../types/vehicle";
+import type { SuspensionParams, TireParams } from "../types/vehicle";
+import { computeEffectiveSuspension } from "./tireModel";
 import { NEWTON_TO_MATTER_FORCE, PIXELS_PER_METER, STEPS_PER_SECOND, UNSPRUNG_MASS_KG } from "./units";
 import { computeFreeLengthM } from "./vehicleGeometry";
 
@@ -22,6 +23,8 @@ export class SuspensionAxle {
   private readonly restLengthPx: number;
   private readonly strokeM: number;
   private readonly springN: number;
+  /** 全体の縮みのうち、サスペンション（ストローク）が受け持つ割合。タイヤを含めた縮みから、ストロークを求める（issue #636） */
+  private readonly suspensionShare: number;
   private readonly damperNs: number;
   private readonly reducedMassKg: number;
 
@@ -30,6 +33,7 @@ export class SuspensionAxle {
     wheel: Matter.Body,
     armPx: number,
     params: SuspensionParams,
+    tire: TireParams,
     sprungMassKg: number,
     loadRatio: number,
     anchorOffsetPx = 0
@@ -41,8 +45,11 @@ export class SuspensionAxle {
     // 圧縮量の基準は、バネの自由長（荷重ゼロの長さ）。静止時は、荷重のぶん縮んだ状態になる（issue #557）。
     this.restLengthPx = computeFreeLengthM(params.mountHeight, params.strokeLength) * PIXELS_PER_METER;
     this.strokeM = params.strokeLength;
-    this.springN = WHEELS_PER_AXLE * params.springConstant;
-    this.damperNs = WHEELS_PER_AXLE * params.damperCoefficient;
+    // タイヤを直列にした、バネ・ダンパーで力を求める（issue #636）。
+    const effective = computeEffectiveSuspension(params, tire);
+    this.springN = WHEELS_PER_AXLE * effective.springConstant;
+    this.damperNs = WHEELS_PER_AXLE * effective.damperCoefficient;
+    this.suspensionShare = effective.suspensionShare;
     const axleSprungKg = sprungMassKg * loadRatio;
     this.reducedMassKg = (axleSprungKg * UNSPRUNG_MASS_KG) / (axleSprungKg + UNSPRUNG_MASS_KG);
   }
@@ -82,8 +89,13 @@ export class SuspensionAxle {
     };
   }
 
-  /** 圧縮量[m]。縮むと正。ストローク値の定義 */
+  /** ストローク[m]。縮むと正。タイヤの縮みを除いた、サスペンションの縮み */
   getCompression(): number {
+    return this.getTotalCompression() * this.suspensionShare;
+  }
+
+  /** タイヤとサスペンションを合わせた、全体の縮み[m]。バネの力は、これで決まる */
+  private getTotalCompression(): number {
     const { axis } = this.basis();
     const anchor = this.anchor();
     const length = (this.wheel.position.x - anchor.x) * axis.x + (this.wheel.position.y - anchor.y) * axis.y;
@@ -104,7 +116,7 @@ export class SuspensionAxle {
   applyForces(): void {
     const { axis } = this.basis();
     const anchor = this.anchor();
-    const compression = this.getCompression();
+    const compression = this.getTotalCompression();
     const anchorVelocity = this.anchorVelocity();
     // 圧縮速度[m/s]（1px/step = 1m/s）。縮む向きが正。
     const wheelVelocity = Matter.Body.getVelocity(this.wheel);
@@ -132,7 +144,9 @@ export class SuspensionAxle {
 
     // 軸方向: 圧縮量が±strokeを超えたら限界位置へ戻す
     const compressionM = (this.restLengthPx - length) / PIXELS_PER_METER;
-    const clampedCompressionM = Math.max(-this.strokeM, Math.min(this.strokeM, compressionM));
+    // 全体の縮みの上限は、サスペンションのストロークが限界になる縮み（タイヤの縮みを含む）。
+    const limitM = this.strokeM / this.suspensionShare;
+    const clampedCompressionM = Math.max(-limitM, Math.min(limitM, compressionM));
     const targetLength = this.restLengthPx - clampedCompressionM * PIXELS_PER_METER;
     const axialShift = targetLength - length;
     const wheelVelocity = Matter.Body.getVelocity(this.wheel);
