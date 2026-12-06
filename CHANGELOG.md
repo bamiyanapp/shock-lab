@@ -1,3 +1,10 @@
+## [1.47.3](https://github.com/bamiyanapp/shock-lab/compare/v1.47.2...v1.47.3) (2026-12-06)
+
+
+### Bug Fixes
+
+* **physics:** ばね最弱・減衰最大でも車が跳ねる不具合を修正 ([#658](https://github.com/bamiyanapp/shock-lab/issues/658)) ([8946c83](https://github.com/bamiyanapp/shock-lab/commit/8946c83d9796134c61cf6ebed3787f4bd738bc62)), closes [#657](https://github.com/bamiyanapp/shock-lab/issues/657)
+
 ## [1.47.2](https://github.com/bamiyanapp/shock-lab/compare/v1.47.1...v1.47.2) (2026-12-06)
 
 
