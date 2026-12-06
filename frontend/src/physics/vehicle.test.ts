@@ -8,6 +8,7 @@ const suspension = { springConstant: 30000, damperCoefficient: 3000, strokeLengt
 const tire = { diameter: 0.6, stiffness: 200000 };
 const body = (overrides: Partial<VehicleBodyParams> = {}): VehicleBodyParams => ({
   weightKg: 1200,
+  powerKw: 90,
   frontWeightRatio: 0.5,
   centerOfGravityHeight: 0.5,
   wheelbase: 2.5,

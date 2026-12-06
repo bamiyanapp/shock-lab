@@ -10,6 +10,7 @@ export interface ParameterRange {
 /** 各数値パラメータの範囲。スライダーの属性と入力値の検証の両方がここを参照する */
 export const PARAMETER_RANGES = {
   weightKg: { min: 500, max: 30000, step: 50 },
+  powerKw: { min: 10, max: 1000, step: 5 },
   frontWeightRatio: { min: 0.3, max: 0.7, step: 0.01 },
   centerOfGravityHeight: { min: 0.2, max: 1.5, step: 0.05 },
   wheelbase: { min: 1.8, max: 5.0, step: 0.1 },
@@ -65,7 +66,7 @@ export function sanitizeVehicleConfig(input: unknown, fallback: VehicleConfig): 
   const driveType = DRIVE_TYPES.find((candidate) => candidate === asRecord(source.body).driveType) ?? fallback.body.driveType;
   const config: VehicleConfig = {
     body: {
-      ...sanitizeGroup(source.body, fallback.body, ["weightKg", "frontWeightRatio", "centerOfGravityHeight", "wheelbase"]),
+      ...sanitizeGroup(source.body, fallback.body, ["weightKg", "powerKw", "frontWeightRatio", "centerOfGravityHeight", "wheelbase"]),
       driveType,
     },
     suspension: sanitizeGroup(source.suspension, fallback.suspension, [

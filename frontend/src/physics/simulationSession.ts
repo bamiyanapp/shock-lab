@@ -7,7 +7,7 @@ import { createVehicleBodies, getAxleArmsPx, getSprungMassKg, type VehicleBodies
 import { SuspensionAxle } from "./suspension";
 import { computeMetrics, VERTICAL_G_AVERAGE_TICKS } from "./metrics";
 import { computeAnchorOffsetsPx, computeStaticState } from "./vehicleGeometry";
-import { DRIVE_ACCELERATION_MS2, computeDrivenVelocityX, shouldApplyDrivingForce } from "./driveControl";
+import { computeDriveAccelerationMs2, computeDrivenVelocityX, shouldApplyDrivingForce } from "./driveControl";
 import { computeAirDragDeceleration } from "./resistance";
 import { createScenery, createParallaxLayers, type SceneryItem, type ParallaxLayer } from "./scenery";
 import { spawnDustBurst, advanceDustParticles, type DustParticle } from "./impactEffects";
@@ -236,7 +236,7 @@ export class SimulationSession {
     Matter.Engine.clear(this.engine);
   }
 
-  // 停止状態から、試験速度（目標速度）へ向かって一定の加速度で加速させる（issue #516）。水平速度を
+  // 停止状態から、最高速度（試験速度）へ向かって、馬力と車重で決まる加速度で加速させる（issue #516・#635）。水平速度を
   // 車体・タイヤへ同じ量だけ足して前進させる（垂直速度は重力・サスペンションによる挙動を保つため
   // 変更しない）。タイヤの角速度による摩擦駆動は、Matter.jsの既定重力スケールでは垂直抗力が小さく
   // 摩擦力が不足するため採用していない。速度を目標へ置き換えず加算にするため、段差・斜面で落ちた
@@ -256,7 +256,10 @@ export class SimulationSession {
       driveType: this.options.vehicle.body.driveType,
     });
     if (canDrive) {
-      const accelerationPerStep2 = (DRIVE_ACCELERATION_MS2 * PIXELS_PER_METER) / (STEPS_PER_SECOND * STEPS_PER_SECOND);
+      const { powerKw, weightKg } = this.options.vehicle.body;
+      const speedMs = (chassisVelocity.x * STEPS_PER_SECOND) / PIXELS_PER_METER;
+      const accelerationMs2 = computeDriveAccelerationMs2(powerKw, weightKg, speedMs);
+      const accelerationPerStep2 = (accelerationMs2 * PIXELS_PER_METER) / (STEPS_PER_SECOND * STEPS_PER_SECOND);
       const drivenVelocityX = computeDrivenVelocityX(chassisVelocity.x, targetVelocityXPerStep, accelerationPerStep2);
       const deltaX = drivenVelocityX - chassisVelocity.x;
       Matter.Body.setVelocity(chassis, { x: chassisVelocity.x + deltaX, y: chassisVelocity.y });

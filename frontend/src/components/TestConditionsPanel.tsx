@@ -49,7 +49,7 @@ export function TestConditionsPanel() {
         </div>
       </fieldset>
       <SliderRow
-        label="試験速度"
+        label="最高速度"
         unit="m/s"
         min={PARAMETER_RANGES.speed.min}
         max={PARAMETER_RANGES.speed.max}

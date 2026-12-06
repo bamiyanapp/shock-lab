@@ -10,6 +10,8 @@ export interface VehicleBodyParams {
   centerOfGravityHeight: number;
   /** ホイールベース(m) */
   wheelbase: number;
+  /** 馬力(kW)。加速の強さを決める。最高速度（試験速度）までの到達時間に効く（issue #635） */
+  powerKw: number;
   /** 駆動方式。駆動輪が接地しているときだけ駆動力が働く */
   driveType: DriveType;
 }

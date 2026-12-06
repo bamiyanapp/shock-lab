@@ -136,7 +136,7 @@ describe("SimulationSession", () => {
       throw new Error("overturnedで終了しませんでした");
     });
 
-    it("停止状態から加速し、目標速度に達すると、それ以上は加速しない（issue #516）", () => {
+    it("停止状態から加速し、最高速度に達すると、それ以上は加速しない（issue #516・#635）", () => {
       const session = createSession("flat", 10);
       const speedAfter = (ticks: number) => {
         let speed = 0;
@@ -145,11 +145,24 @@ describe("SimulationSession", () => {
       };
       expect(speedAfter(1)).toBeLessThan(1);
       const after1s = speedAfter(59);
-      expect(after1s).toBeGreaterThan(3);
-      expect(after1s).toBeLessThan(5);
+      // セダン（90kW・1200kg）は、低速では、タイヤの限界（6m/s²）で加速する。
+      expect(after1s).toBeGreaterThan(5);
+      expect(after1s).toBeLessThan(6.5);
       const after5s = speedAfter(240);
       expect(after5s).toBeGreaterThan(9.5);
       expect(after5s).toBeLessThan(10.5);
+    });
+
+    it("馬力が小さい車は、同じ車重でも、加速が遅い（issue #635）", () => {
+      const weak = { ...VEHICLE_PRESETS[0].config, body: { ...VEHICLE_PRESETS[0].config.body, powerKw: 20 } };
+      const speedAfter3s = (vehicle: typeof weak) => {
+        const session = new SimulationSession({ vehicle, terrainType: "flat", getSpeed: () => 20, random: () => 0.5 });
+        let speed = 0;
+        for (let i = 0; i < 180; i += 1) speed = session.stepForTest().speedMetersPerSecond;
+        session.dispose();
+        return speed;
+      };
+      expect(speedAfter3s(weak)).toBeLessThan(speedAfter3s(VEHICLE_PRESETS[0].config) - 3);
     });
 
     // 目標速度に達した後の最低速度(m/s)。段差・斜面で落ちた速度を見る。
