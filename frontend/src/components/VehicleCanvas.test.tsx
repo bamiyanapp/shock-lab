@@ -17,7 +17,7 @@ describe("VehicleCanvas のRunner起動", () => {
     vi.spyOn(Matter.Runner, "run").mockImplementation(((runner: Matter.Runner) => {
       active.set(runner, (active.get(runner) ?? 0) + 1);
       return runner;
-    }) as typeof Matter.Runner.run);
+    }) as unknown as typeof Matter.Runner.run);
     vi.spyOn(Matter.Runner, "stop").mockImplementation((runner: Matter.Runner) => {
       active.set(runner, 0);
     });
