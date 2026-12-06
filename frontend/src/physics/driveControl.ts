@@ -38,11 +38,11 @@ export function shouldApplyDrivingForce(conditions: DriveConditions): boolean {
 
 /** タイヤが路面へ伝えられる、加速度の上限(m/s²)。馬力が大きくても、これ以上は加速しない（空転の近似） */
 export const MAX_TRACTION_ACCELERATION_MS2 = 6;
-/** 低速では P/(m·v) が発散するため、この速度(m/s)以下は、この速度として計算する */
+/** 低速では 馬力を速度で割ると発散するため、この速度(m/s)以下は、この速度として計算する */
 const MIN_SPEED_FOR_POWER_MS = 2;
 
 /**
- * 駆動による加速度(m/s²)。馬力 P・車重 m・現在の速度 v から、a = P/(m·v) とし、タイヤの限界で頭打ちにする
+ * 駆動による加速度(m/s²)。馬力を、車重と現在の速度の積で割って求め、タイヤの限界で頭打ちにする
  * （issue #635）。馬力が大きく車が軽いほど速く加速し、速度が上がるほど加速は弱まる。
  * 最高速度（試験速度）に達すると、加速しない（computeDrivenVelocityXが頭打ちにする）。
  */
