@@ -72,4 +72,20 @@ describe("設定の切り替え（issue #550）", () => {
     expect(scroller).toHaveStyle({ overflowX: "hidden" });
     expect(scroller).not.toHaveAttribute("tabindex");
   });
+
+  it("画面幅が変わっても、選択中のタブの位置へ合わせ直す（半分ずつ見えない。issue #638）", async () => {
+    render(<Harness />);
+    const scroller = screen.getByTestId("settings-scroller");
+    Object.defineProperty(scroller, "clientWidth", { value: 400, configurable: true });
+    await userEvent.click(screen.getByRole("tab", { name: "車両" }));
+
+    // 横画面から縦画面へ戻り、幅が変わる。scrollLeftは古いpxのまま。
+    Object.defineProperty(scroller, "clientWidth", { value: 300, configurable: true });
+    scroller.scrollLeft = 400;
+    fireEvent.scroll(scroller);
+    fireEvent(window, new Event("resize"));
+
+    expect(scroller.scrollLeft).toBe(300);
+    expect(screen.getByRole("tab", { name: "車両" })).toHaveAttribute("aria-selected", "true");
+  });
 });
