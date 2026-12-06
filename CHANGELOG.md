@@ -1,3 +1,10 @@
+# [1.45.0](https://github.com/bamiyanapp/shock-lab/compare/v1.44.2...v1.45.0) (2026-12-06)
+
+
+### Features
+
+* **hud:** プレイ画面に走行タイムを表示 ([#641](https://github.com/bamiyanapp/shock-lab/issues/641)) ([d893868](https://github.com/bamiyanapp/shock-lab/commit/d89386898789d07067c9372dabf30501290de68d)), closes [#632](https://github.com/bamiyanapp/shock-lab/issues/632)
+
 ## [1.44.2](https://github.com/bamiyanapp/shock-lab/compare/v1.44.1...v1.44.2) (2026-12-06)
 
 
