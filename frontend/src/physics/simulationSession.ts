@@ -3,7 +3,7 @@ import type { HistorySample, SimulationMetrics, TerrainType, VehicleConfig } fro
 import type { RetireReason, SimulationResult } from "../store/simulationStore";
 import { createWorld } from "./world";
 import { createTerrain, COURSE_LENGTH_PX, GOAL_LINE_X_PX } from "./terrain";
-import { createVehicleBodies, getAxleArmsPx, type VehicleBodies } from "./vehicle";
+import { createVehicleBodies, getAxleArmsPx, getSprungMassKg, type VehicleBodies } from "./vehicle";
 import { SuspensionAxle } from "./suspension";
 import { computeMetrics, VERTICAL_G_AVERAGE_TICKS } from "./metrics";
 import { computeAnchorOffsetsPx, computeStaticState } from "./vehicleGeometry";
@@ -133,10 +133,11 @@ export class SimulationSession {
     const { chassis, frontWheel, rearWheel } = this.bodies;
     const { body, suspension, tire } = options.vehicle;
     const arms = getAxleArmsPx(body);
+    const sprungMassKg = getSprungMassKg(body.weightKg);
     const anchorOffsets = computeAnchorOffsetsPx(computeStaticState(options.vehicle));
     this.suspensions = {
-      front: new SuspensionAxle(chassis, frontWheel, arms.front, suspension, tire, anchorOffsets.front),
-      rear: new SuspensionAxle(chassis, rearWheel, -arms.rear, suspension, tire, anchorOffsets.rear),
+      front: new SuspensionAxle(chassis, frontWheel, arms.front, suspension, tire, sprungMassKg * body.frontWeightRatio, anchorOffsets.front),
+      rear: new SuspensionAxle(chassis, rearWheel, -arms.rear, suspension, tire, sprungMassKg * (1 - body.frontWeightRatio), anchorOffsets.rear),
     };
     Matter.World.add(this.engine.world, [
       ...terrainBodies,
