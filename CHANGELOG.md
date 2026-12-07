@@ -1,3 +1,10 @@
+# [1.48.0](https://github.com/bamiyanapp/shock-lab/compare/v1.47.4...v1.48.0) (2026-12-07)
+
+
+### Features
+
+* **params:** ダンパー減衰の最大を200kN・s/m、車重の最大を10トンへ下げる ([#665](https://github.com/bamiyanapp/shock-lab/issues/665)) ([6c55810](https://github.com/bamiyanapp/shock-lab/commit/6c558106b21a6eb19c6d9af5f9922779d24ef113)), closes [#663](https://github.com/bamiyanapp/shock-lab/issues/663) [#664](https://github.com/bamiyanapp/shock-lab/issues/664)
+
 ## [1.47.4](https://github.com/bamiyanapp/shock-lab/compare/v1.47.3...v1.47.4) (2026-12-07)
 
 
