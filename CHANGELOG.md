@@ -1,3 +1,10 @@
+## [1.47.4](https://github.com/bamiyanapp/shock-lab/compare/v1.47.3...v1.47.4) (2026-12-07)
+
+
+### Bug Fixes
+
+* **physics:** 着地後の戻りが速く、跳ね返る不具合を修正 ([#661](https://github.com/bamiyanapp/shock-lab/issues/661)) ([942d0e4](https://github.com/bamiyanapp/shock-lab/commit/942d0e47bd17324076eb2a1537f47f267d2b0ca4)), closes [#660](https://github.com/bamiyanapp/shock-lab/issues/660)
+
 ## [1.47.3](https://github.com/bamiyanapp/shock-lab/compare/v1.47.2...v1.47.3) (2026-12-06)
 
 
