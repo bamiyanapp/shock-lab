@@ -9,13 +9,13 @@ export interface ParameterRange {
 
 /** 各数値パラメータの範囲。スライダーの属性と入力値の検証の両方がここを参照する */
 export const PARAMETER_RANGES = {
-  weightKg: { min: 500, max: 30000, step: 50 },
+  weightKg: { min: 500, max: 10000, step: 50 },
   powerKw: { min: 10, max: 1000, step: 5 },
   frontWeightRatio: { min: 0.3, max: 0.7, step: 0.01 },
   centerOfGravityHeight: { min: 0.2, max: 1.5, step: 0.05 },
   wheelbase: { min: 1.8, max: 5.0, step: 0.1 },
   springConstant: { min: 5000, max: 100000, step: 1000 },
-  damperCoefficient: { min: 100, max: 1000000, step: 1000 },
+  damperCoefficient: { min: 100, max: 200000, step: 1000 },
   strokeLength: { min: 0.05, max: 1.0, step: 0.01 },
   mountHeight: { min: 0, max: 0.5, step: 0.01 },
   diameter: { min: 0.4, max: 1.2, step: 0.05 },

@@ -57,7 +57,7 @@ describe("ControlPanel", () => {
     const weightSlider = screen.getByRole("slider", { name: /車重/ });
     fireEvent.change(weightSlider, { target: { value: "999999" } });
 
-    expect(useSimulationStore.getState().vehicle.body.weightKg).toBe(30000);
+    expect(useSimulationStore.getState().vehicle.body.weightKg).toBe(10000);
   });
 
   it("shows the matching preset, and 'カスタム' after a slider changes the vehicle (issue #446)", async () => {
