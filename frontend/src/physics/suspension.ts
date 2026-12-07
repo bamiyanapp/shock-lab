@@ -9,6 +9,8 @@ const WHEELS_PER_AXLE = 2;
 const STEP_SECONDS = 1 / STEPS_PER_SECOND;
 /** ダンパーの力の上限（その軸が支える荷重の何倍か）。これを超える速い動きでは、力が増えない */
 const DAMPER_MAX_FORCE_G = 1.5;
+/** 戻る向きの上限の余裕（最も縮んだときのばねの力と荷重の合計の何倍か） */
+const DAMPER_REBOUND_MARGIN = 2;
 /** タイヤのバネの力を求めるときの、縮みの上限(m)。これを超えても、力は増えない */
 const MAX_TIRE_FORCE_DEFLECTION_M = 0.3;
 
@@ -32,6 +34,8 @@ export class SuspensionAxle {
   private readonly tireDamperNs: number;
   /** ダンパーの力の上限[N]。実車の逃がし弁（ブローオフ）の近似。速い動きでは、力が頭打ちになる（issue #657） */
   private readonly damperMaxForceN: number;
+  /** 戻る向き（伸びる向き）の、ダンパーの力の上限[N]。縮む向きより大きい。実車も、戻る向きの減衰を大きくする */
+  private readonly damperReboundMaxForceN: number;
   /**
    * サスペンションの縮み（ストローク）[m]。タイヤと直列のため、全体の縮みのうち、サスペンションが受け持つぶん。
    * タイヤの縮みは、全体の縮み（位置から求める）から、これを引いた値になる（issue #636・#651）。
@@ -60,7 +64,10 @@ export class SuspensionAxle {
     this.damperNs = WHEELS_PER_AXLE * params.damperCoefficient;
     this.tireSpringN = WHEELS_PER_AXLE * tireSpringConstant(tire);
     this.tireDamperNs = WHEELS_PER_AXLE * tireDamperCoefficient(tire);
-    this.damperMaxForceN = DAMPER_MAX_FORCE_G * axleSprungMassKg * GRAVITY_MS2;
+    const axleLoadN = axleSprungMassKg * GRAVITY_MS2;
+    this.damperMaxForceN = DAMPER_MAX_FORCE_G * axleLoadN;
+    // 戻る向きは、ばねが最も縮んだときの力と荷重を、抑えられる大きさにする（戻りをじんわりにする）。
+    this.damperReboundMaxForceN = DAMPER_REBOUND_MARGIN * (axleLoadN + this.springN * params.strokeLength);
   }
 
   /** 車体の向きから求めた、軸方向（下向き）と、それに垂直な方向の単位ベクトル */
@@ -143,8 +150,9 @@ export class SuspensionAxle {
     // ダンパーの力に上限を設ける（逃がし弁）。上限を超えるときは、ダンパーを、上限の一定の力に置き換えて解き直す。
     // 遅い動きには強く効き（戻りがゆっくり）、バンプのような速い動きでは、車体へ伝わる力が頭打ちになる。
     const damperForceN = (this.damperNs * (unclamped - this.travelM)) / STEP_SECONDS;
-    if (Math.abs(damperForceN) > this.damperMaxForceN) {
-      const capped = Math.sign(damperForceN) * this.damperMaxForceN;
+    const maxForceN = damperForceN > 0 ? this.damperMaxForceN : this.damperReboundMaxForceN;
+    if (Math.abs(damperForceN) > maxForceN) {
+      const capped = Math.sign(damperForceN) * maxForceN;
       const tireDriveN = this.tireSpringN * totalCompressionM + this.tireDamperNs * compressionSpeed - capped;
       unclamped =
         (this.travelM + (STEP_SECONDS * tireDriveN) / this.tireDamperNs) /

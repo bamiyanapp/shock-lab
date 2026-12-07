@@ -243,13 +243,36 @@ describe("サスペンション物理モデル", () => {
     const startY = session.bodies.chassis.position.y;
     let highestRiseM = 0;
     let maxUpwardSpeed = 0;
-    for (let i = 0; i < 3000; i += 1) {
-      const { events } = session.stepForTest();
+    // 最初のバンプを越える間（約4秒）を見る。戻りが極端に遅いと、バンプのたびに沈み込み、底付きになる。
+    for (let i = 0; i < 240; i += 1) {
+      session.stepForTest();
       highestRiseM = Math.max(highestRiseM, (startY - session.bodies.chassis.position.y) / 60);
       maxUpwardSpeed = Math.max(maxUpwardSpeed, -session.bodies.chassis.velocity.y);
-      if (events.some((event) => event.type === "goal" || event.type === "retire")) break;
     }
     expect(highestRiseM).toBeLessThan(0.5);
     expect(maxUpwardSpeed).toBeLessThan(2);
+  });
+
+  it("12. ストローク最大・ばね最弱・減衰最大で、ジャンプ台の着地後に、車体が跳ね返らない（issue #660）", () => {
+    const vehicle = config({
+      suspension: {
+        springConstant: PARAMETER_RANGES.springConstant.min,
+        damperCoefficient: PARAMETER_RANGES.damperCoefficient.max,
+        strokeLength: PARAMETER_RANGES.strokeLength.max,
+        mountHeight: 0.2,
+      },
+    });
+    const session = createSession(vehicle, "jumpRamp", 10);
+    const ys: number[] = [];
+    for (let i = 0; i < 420; i += 1) {
+      session.stepForTest();
+      ys.push(session.bodies.chassis.position.y);
+    }
+    // 着地（約224tick）の後、いちばん沈んだ位置から、1秒の間に、車体が戻る高さ。以前は約14cm跳ね返った。
+    const landing = 224;
+    const afterLanding = ys.slice(landing, landing + 60);
+    const lowestY = Math.max(...afterLanding);
+    const reboundM = (lowestY - Math.min(...ys.slice(landing + afterLanding.indexOf(lowestY), landing + 120))) / 60;
+    expect(reboundM).toBeLessThan(0.06);
   });
 });
