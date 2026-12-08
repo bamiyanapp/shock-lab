@@ -1,3 +1,10 @@
+# [1.49.0](https://github.com/bamiyanapp/shock-lab/compare/v1.48.0...v1.49.0) (2026-12-08)
+
+
+### Features
+
+* **ui:** 縦画面ならそのまま再生し、横画面ならフルスクリーンにする ([#668](https://github.com/bamiyanapp/shock-lab/issues/668)) ([1f274c0](https://github.com/bamiyanapp/shock-lab/commit/1f274c0fe7b139e9c38bd78e0a45e0f1b9ddf12f)), closes [#667](https://github.com/bamiyanapp/shock-lab/issues/667)
+
 # [1.48.0](https://github.com/bamiyanapp/shock-lab/compare/v1.47.4...v1.48.0) (2026-12-07)
 
 
