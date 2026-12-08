@@ -1,4 +1,4 @@
-import { test as base, expect } from '@playwright/test'
+import { test as base, expect, type Locator, type Page } from '@playwright/test'
 
 // ページの未捕捉例外（pageerror）と console.error を監視し、1件でも出たらテストを失敗にする
 // 共通フィクスチャ（issue #452）。画面が壊れたのに表示確認だけ通ってしまうのを防ぐ。
@@ -15,6 +15,20 @@ export const test = base.extend({
 })
 
 export { expect }
+
+// 再生中の表示は、画面の向きで変わる（issue #666）。横画面はフルスクリーン（✕で一時停止）、
+// 縦画面はその場で再生する（上部の操作欄の「一時停止」で一時停止）。向きは、ビューポートの縦横で判定する。
+export function isPortraitViewport(page: Page): boolean {
+  const viewport = page.viewportSize()
+  return viewport !== null && viewport.height > viewport.width
+}
+
+// 再生中に一時停止を押すボタン。向きに合わせて、押せる側を返す。
+export function pauseButton(page: Page): Locator {
+  return isPortraitViewport(page)
+    ? page.getByRole('button', { name: '一時停止' })
+    : page.getByRole('button', { name: 'フルスクリーンを閉じる' })
+}
 
 // セダン（標準）の既定の車両設定。共有URLの組み立てに使う。
 export const SEDAN_VEHICLE = {
