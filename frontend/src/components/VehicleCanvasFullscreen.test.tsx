@@ -52,6 +52,12 @@ describe("FullscreenHud（issue #443）", () => {
     expect(screen.getByText("タイム: 3.4 秒")).toBeInTheDocument();
   });
 
+  it("操作ボタンを出さない（縦画面の再生中）ときも、タイム・速度などは表示する（issue #666）", () => {
+    render(<FullscreenHud showControls={false} onPause={() => {}} />);
+    expect(screen.getByText("タイム: 0.0 秒")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "フルスクリーンを閉じる" })).not.toBeInTheDocument();
+  });
+
   it("ミュートと一時停止(✕)の操作ボタンがあり、タップ領域は44px四方以上", async () => {
     const onPause = vi.fn();
     render(<FullscreenHud onPause={onPause} />);

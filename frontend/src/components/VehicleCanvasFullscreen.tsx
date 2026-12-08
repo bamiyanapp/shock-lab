@@ -33,7 +33,7 @@ export function CloseFullscreenButton({ onClose }: { onClose: () => void }) {
 
 // フルスクリーン中に重ねて表示する情報と操作（issue #443）。左上に速度・上下G・底付き回数、
 // 右上にミュートと一時停止（✕）を置く。
-export function FullscreenHud({ onPause }: { onPause: () => void }) {
+export function FullscreenHud({ onPause, showControls = true }: { onPause: () => void; showControls?: boolean }) {
   const metrics = useSimulationStore((state) => state.metrics);
   // 経過時間は、履歴（10Hz）の最後のサンプルから読む。サンプルが無い（開始直後）は0秒（issue #632）。
   const elapsedSec = useSimulationStore((state) => state.metricsHistory.at(-1)?.timeSec ?? 0);
@@ -46,10 +46,12 @@ export function FullscreenHud({ onPause }: { onPause: () => void }) {
         <div>上下G: {metrics.verticalG.toFixed(2)} G</div>
         <div>底付き: {metrics.bottomOutCount} 回</div>
       </div>
-      <div className="d-flex gap-2" style={{ position: "absolute", top: 0, right: 0, margin: 8, zIndex: HUD_Z_INDEX }}>
-        <MuteToggle className="btn btn-light" style={HUD_BUTTON_STYLE} />
-        <CloseFullscreenButton onClose={onPause} />
-      </div>
+      {showControls && (
+        <div className="d-flex gap-2" style={{ position: "absolute", top: 0, right: 0, margin: 8, zIndex: HUD_Z_INDEX }}>
+          <MuteToggle className="btn btn-light" style={HUD_BUTTON_STYLE} />
+          <CloseFullscreenButton onClose={onPause} />
+        </div>
+      )}
     </>
   );
 }

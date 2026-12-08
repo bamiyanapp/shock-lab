@@ -32,6 +32,8 @@ export function VehicleCanvas() {
   const isRunning = useSimulationStore((state) => state.phase === "running");
   const runToken = useSimulationStore((state) => state.runToken);
   const isPortrait = useIsPortrait();
+  // 横画面で再生中のときだけ、フルスクリーンにする。縦画面では、プレビューの位置でそのまま再生する（issue #666）。
+  const isFullscreen = isRunning && !isPortrait;
   usePauseWhenHidden();
 
   const engineRef = useRef<Matter.Engine | null>(null);
@@ -192,8 +194,10 @@ export function VehicleCanvas() {
   // Matter.Render.create()に渡したcanvas要素がDOMから外れ、以後描画が反映されなく
   // なるため）。フルスクリーン表示自体の設計はVehicleCanvasFullscreen.tsx参照。
   return (
-    <div style={getFullscreenWrapperStyle(isRunning)}>
-      {isRunning && <FullscreenHud onPause={() => useSimulationStore.getState().pauseRun()} />}
+    <div style={getFullscreenWrapperStyle(isFullscreen) ?? { position: "relative" }}>
+      {isRunning && (
+        <FullscreenHud showControls={isFullscreen} onPause={() => useSimulationStore.getState().pauseRun()} />
+      )}
       <canvas
         ref={canvasRef}
         width={CANVAS_WIDTH}
@@ -201,7 +205,7 @@ export function VehicleCanvas() {
         role="img"
         aria-label="車両走行シミュレーション"
         data-testid="vehicle-canvas"
-        style={getCanvasStyle(isRunning, isPortrait)}
+        style={getCanvasStyle(isFullscreen)}
       />
     </div>
   );

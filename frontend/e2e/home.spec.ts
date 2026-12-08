@@ -1,4 +1,4 @@
-import { test, expect, shotName } from './fixtures'
+import { test, expect, shotName, pauseButton, isPortraitViewport } from './fixtures'
 import { captureScreenshot } from './screenshot.js' // symlink
 
 // トップページの基本シナリオ（起動→初期表示→シミュレーション開始）をスクリーンショットで
@@ -16,7 +16,9 @@ test('起動直後のトップページを表示する', async ({ page }, testIn
   await captureScreenshot(page, testInfo, shotName(testInfo, 'initial-view'), '起動直後のトップページ')
 })
 
-test('開始ボタン押下でシミュレーションがフルスクリーン表示の走行状態になる', async ({ page }, testInfo) => {
+test('開始ボタン押下でシミュレーションがフルスクリーン表示の走行状態になる（横画面）', async ({ page }, testInfo) => {
+  // 縦画面は、フルスクリーンにしない（issue #666）。mobile.spec.tsで検証する。
+  test.skip(isPortraitViewport(page), '縦画面はフルスクリーンにしない')
   await page.goto('/shock-lab/')
   await page.getByRole('button', { name: '開始' }).click()
 
@@ -50,7 +52,7 @@ test('開始ボタン押下でシミュレーションがフルスクリーン�
 test('走行中にEscキーを押すと一時停止する（issue #449）', async ({ page }) => {
   await page.goto('/shock-lab/')
   await page.getByRole('button', { name: '開始' }).click()
-  await expect(page.getByRole('button', { name: 'フルスクリーンを閉じる' })).toBeVisible()
+  await expect(pauseButton(page)).toBeVisible()
 
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: '再開' })).toBeVisible()
@@ -59,7 +61,7 @@ test('走行中にEscキーを押すと一時停止する（issue #449）', asyn
 test('開始→一時停止→再開/最初から→スライダー変更で開始に戻る（issue #443）', async ({ page }) => {
   await page.goto('/shock-lab/')
   await page.getByRole('button', { name: '開始' }).click()
-  await page.getByRole('button', { name: 'フルスクリーンを閉じる' }).click()
+  await pauseButton(page).click()
 
   await expect(page.getByRole('button', { name: '再開' })).toBeVisible()
   await expect(page.getByRole('button', { name: '最初から' })).toBeVisible()
