@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import Matter from "matter-js";
 import { SimulationSession, GROUND_Y } from "../physics/simulationSession";
+import { computeCameraShakeX } from "../physics/impactEffects";
 import { GOAL_LINE_X_PX, createPreviewObstacles } from "../physics/terrain";
 import { useSimulationStore } from "../store/simulationStore";
 import { shockSound, successSound } from "../audio/soundEffects";
@@ -23,9 +24,6 @@ import { FullscreenHud } from "./VehicleCanvasFullscreen";
 
 const CANVAS_WIDTH = 800;
 const CANVAS_HEIGHT = 400;
-// この値を超える上下Gを検知するとカメラを微振動させる（衝撃の体感フィードバック）。
-const IMPACT_SHAKE_THRESHOLD_G = 1.5;
-const SHAKE_AMPLITUDE_PX = 4;
 
 export function VehicleCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -86,16 +84,8 @@ export function VehicleCanvas() {
     render.options.hasBounds = true;
     const handleBeforeRender = () => {
       const cameraX = Math.max(chassis.position.x, CANVAS_WIDTH / 2);
-      // 大きな上下Gを検知した間だけ、カメラを左右に数px微振動させて衝撃を体感的に伝える。
-      // 縦方向の揺れは、地形・車体スプライト等の自前描画がworld Y座標をそのまま画面Yとして
-      // 扱っている前提を崩してしまうため、横方向のみに限定する。
-      const verticalG = session.latestMetrics.verticalG;
-      // カメラ振動の見た目の演出用途のみで、セキュリティ上の意味は無い（sonarjs/pseudo-random）。
-      const shakeOffsetX =
-        Math.abs(verticalG) > IMPACT_SHAKE_THRESHOLD_G
-          // eslint-disable-next-line sonarjs/pseudo-random
-          ? (Math.random() - 0.5) * 2 * SHAKE_AMPLITUDE_PX
-          : 0;
+      // 大きな上下Gを検知した間だけ、カメラを左右に微振動させる（計算は impactEffects.ts）。
+      const shakeOffsetX = computeCameraShakeX(session.latestMetrics.verticalG);
       render.bounds.min.x = cameraX - CANVAS_WIDTH / 2 + shakeOffsetX;
       render.bounds.max.x = cameraX + CANVAS_WIDTH / 2 + shakeOffsetX;
       render.bounds.min.y = 0;
