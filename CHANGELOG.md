@@ -1,3 +1,10 @@
+## [1.49.1](https://github.com/bamiyanapp/shock-lab/compare/v1.49.0...v1.49.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **ci:** sonarjsの更新で、未使用のeslint-disableが警告になりCIが失敗する問題を修正 ([#675](https://github.com/bamiyanapp/shock-lab/issues/675)) ([ebd410d](https://github.com/bamiyanapp/shock-lab/commit/ebd410da63ef8f1dbfa28ae83364d6471034ac4c)), closes [#674](https://github.com/bamiyanapp/shock-lab/issues/674)
+
 # [1.49.0](https://github.com/bamiyanapp/shock-lab/compare/v1.48.0...v1.49.0) (2026-12-08)
 
 
