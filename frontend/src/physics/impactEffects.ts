@@ -49,3 +49,17 @@ export function advanceDustParticles(particles: DustParticle[]): DustParticle[] 
     }))
     .filter((particle) => particle.life > 0);
 }
+
+/** この値を超える上下Gを検知するとカメラを微振動させる（衝撃の体感フィードバック） */
+export const IMPACT_SHAKE_THRESHOLD_G = 1.5;
+export const SHAKE_AMPLITUDE_PX = 4;
+
+/**
+ * 大きな上下Gを検知した間だけ、カメラを左右に数px微振動させる横方向のずれ(px)を返す。
+ * 縦方向の揺れは、地形・車体スプライト等の自前描画がworld Y座標をそのまま画面Yとして扱う前提を
+ * 崩すため、横方向のみに限定する。乱数源は注入でき、単体テストで決定的に検証できる（issue #674）。
+ */
+export function computeCameraShakeX(verticalG: number, randomFn: () => number = Math.random): number {
+  if (Math.abs(verticalG) <= IMPACT_SHAKE_THRESHOLD_G) return 0;
+  return (randomFn() - 0.5) * 2 * SHAKE_AMPLITUDE_PX;
+}
