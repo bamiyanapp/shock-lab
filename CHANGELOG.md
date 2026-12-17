@@ -1,3 +1,10 @@
+# [1.51.0](https://github.com/bamiyanapp/shock-lab/compare/v1.50.0...v1.51.0) (2026-12-17)
+
+
+### Features
+
+* 棚卸しで進められる変更をまとめる ([#702](https://github.com/bamiyanapp/shock-lab/issues/702)) ([436e617](https://github.com/bamiyanapp/shock-lab/commit/436e6172d7d05440db03c102282f0a7c18ce05d3)), closes [#699](https://github.com/bamiyanapp/shock-lab/issues/699) [#51](https://github.com/bamiyanapp/shock-lab/issues/51)
+
 # [1.50.0](https://github.com/bamiyanapp/shock-lab/compare/v1.49.2...v1.50.0) (2026-12-17)
 
 
