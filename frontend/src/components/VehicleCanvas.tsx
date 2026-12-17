@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import Matter from "matter-js";
 import { SimulationSession, GROUND_Y } from "../physics/simulationSession";
+import { STEP_MS, SLOW_MOTION_SPEED, advancePlayback } from "../physics/playback";
 import { computeCameraShakeX } from "../physics/impactEffects";
 import { GOAL_LINE_X_PX, createPreviewObstacles } from "../physics/terrain";
 import { useSimulationStore } from "../store/simulationStore";
@@ -35,7 +36,6 @@ export function VehicleCanvas() {
   usePauseWhenHidden();
 
   const engineRef = useRef<Matter.Engine | null>(null);
-  const runnerRef = useRef<Matter.Runner | null>(null);
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -133,9 +133,7 @@ export function VehicleCanvas() {
     };
     Matter.Events.on(render, "afterRender", handleAfterRender);
 
-    const runner = Matter.Runner.create();
-    runnerRef.current = runner;
-    // Runnerの起動は、下の[isRunning, runToken]のeffectに一本化する（ここでも起動すると二重になり2倍速になる。issue #616）。
+    // 物理の進行は、下の[isRunning, runToken]のeffectに一本化する（ここでも進めると二重になり2倍速になる。issue #616）。
     Matter.Render.run(render);
 
     return () => {
@@ -143,28 +141,45 @@ export function VehicleCanvas() {
       Matter.Events.off(render, "beforeRender", handleBeforeRender);
       Matter.Events.off(render, "afterRender", handleAfterRender);
       Matter.Render.stop(render);
-      Matter.Runner.stop(runner);
       session.dispose();
       engineRef.current = null;
-      runnerRef.current = null;
     };
   }, [runToken]);
 
+  // 物理は固定ステップ(1/60秒)で進める。スロー再生（issue #60）ではtickの刻みを
+  // 変えず、実行頻度だけを下げるため、Matter.Runnerではなく自前のループで進める
+  // （timeScaleで刻みを変えると、駆動・メトリクス・走破タイムの前提が崩れる）。
   useEffect(() => {
     const engine = engineRef.current;
-    const runner = runnerRef.current;
-    if (!engine || !runner) return;
-
-    if (isRunning) {
-      Matter.Runner.stop(runner);
-      Matter.Runner.run(runner, engine);
-      startEngineSound(selectEngineProfile(useSimulationStore.getState().vehicle));
-    } else {
-      Matter.Runner.stop(runner);
+    if (!engine || !isRunning) {
       stopEngineSound();
+      return;
     }
 
+    startEngineSound(selectEngineProfile(useSimulationStore.getState().vehicle));
+    let frameRequestId = 0;
+    let lastTimeMs: number | null = null;
+    let remainderMs = 0;
+    const onFrame = (timeMs: number) => {
+      frameRequestId = requestAnimationFrame(onFrame);
+      if (lastTimeMs === null) {
+        lastTimeMs = timeMs;
+        return;
+      }
+      const speed = useSimulationStore.getState().isSlowMotion ? SLOW_MOTION_SPEED : 1;
+      const advance = advancePlayback(remainderMs, timeMs - lastTimeMs, speed);
+      lastTimeMs = timeMs;
+      remainderMs = advance.remainderMs;
+      for (let step = 0; step < advance.steps; step += 1) {
+        // ゴール・リタイアで終了したら、同じフレームの残りのtickは進めない
+        if (useSimulationStore.getState().phase !== "running") break;
+        Matter.Engine.update(engine, STEP_MS);
+      }
+    };
+    frameRequestId = requestAnimationFrame(onFrame);
+
     return () => {
+      cancelAnimationFrame(frameRequestId);
       stopEngineSound();
     };
   }, [isRunning, runToken]);
