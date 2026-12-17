@@ -7,7 +7,8 @@
     "url": "https://github.com/bamiyanapp/shock-lab.git"
   },
   "scripts": {
-    "lint": "commitlint --last --verbose"
+    "lint": "commitlint --last --verbose",
+    "preflight": "node scripts/preflight.js"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.0.0",
