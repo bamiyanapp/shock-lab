@@ -5,6 +5,8 @@
     "lib": ["ES2023"],
     "types": ["node"],
     "skipLibCheck": true,
+    // shock-lab#699: strictを有効化する（有効化時点で型エラーは無かった。劣化の検知が目的）
+    "strict": true,
     "allowJs": true,
 
     /* Bundler mode */

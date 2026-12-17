@@ -8,6 +8,7 @@ import '@fontsource/m-plus-rounded-1c/500.css'
 import '@fontsource/m-plus-rounded-1c/700.css'
 import 'bootstrap/dist/css/bootstrap.min.css'
 import './bootstrap-theme.css'
+import './safe-area.css'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(
