@@ -14,6 +14,10 @@ npm install
 npm run dev
 ```
 
+## 変更前の確認
+
+pushする前に、ルートで `npm run preflight` を実行する（frontendのlint・単体テスト・build。E2EはCIで確認する）。
+
 ## ドキュメント
 
 - [CI/CDパイプライン仕様](docs/cicd-pipeline-specification.md)
