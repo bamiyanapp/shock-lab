@@ -50,6 +50,8 @@ interface SimulationState {
   result: SimulationResult | null;
   /** true時はクリック音・衝撃音・エンジン音等すべてのサウンドフィードバックを無音にする（issue #53） */
   isMuted: boolean;
+  /** true時はスロー再生（0.25倍）。物理のtickの刻みは変えず、実行頻度だけを下げる（issue #60） */
+  isSlowMotion: boolean;
   setVehicle: (vehicle: Partial<VehicleConfig>) => void;
   setTestConditions: (conditions: Partial<TestConditions>) => void;
   /** 現在値と履歴の1サンプルを反映する（10Hzで呼ぶ）。サンプルが無ければ現在値のみ */
@@ -65,6 +67,7 @@ interface SimulationState {
   /** 車体位置・履歴を最初の状態へ戻し、そのまま走行を再開する（車両パラメータは維持する） */
   restartRun: () => void;
   setMuted: (isMuted: boolean) => void;
+  setSlowMotion: (isSlowMotion: boolean) => void;
   reset: () => void;
 }
 
@@ -98,6 +101,7 @@ export const useSimulationStore = create<SimulationState>((set) => ({
   metricsHistory: [],
   result: null,
   isMuted: false,
+  isSlowMotion: false,
   setVehicle: (vehicle) =>
     // マージ後の値を必ず検証してから保存する（入力欄・共有URL・プリセットの共通の入口）。
     set((state) => ({
@@ -136,6 +140,7 @@ export const useSimulationStore = create<SimulationState>((set) => ({
         : { ...resetRunState(state.runToken), phase: "running" }
     ),
   setMuted: (isMuted) => set({ isMuted }),
+  setSlowMotion: (isSlowMotion) => set({ isSlowMotion }),
   reset: () =>
     set({
       vehicle: DEFAULT_VEHICLE,
@@ -145,5 +150,6 @@ export const useSimulationStore = create<SimulationState>((set) => ({
       phase: "idle",
       runToken: 0,
       result: null,
+      isSlowMotion: false,
     }),
 }));

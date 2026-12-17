@@ -24,7 +24,7 @@
 
 ## 1tickの処理の流れ
 
-`Matter.Runner`が1/60秒ごとにエンジンを進める。1tickは次の順で進む。
+`VehicleCanvas`のループが、実時間の経過に再生速度（通常1倍・スロー再生0.25倍、issue #60）を掛ける。固定ステップ（1/60秒）でエンジンを進める（`physics/playback.ts`）。tickの刻み自体は再生速度で変えないため、結果は再生速度によらない。1tickは次の順で進む。
 
 1. `beforeUpdate`: `SuspensionAxle`がバネ・ダンパーの力を車体とタイヤへ加える。
 2. 物理更新: Matter.jsが位置を積分し、衝突を解決する。
