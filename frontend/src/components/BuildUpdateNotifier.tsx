@@ -31,7 +31,12 @@ export function BuildUpdateNotifier() {
   if (!updateAvailable) return null;
 
   return (
-    <div className="position-fixed bottom-0 start-50 translate-middle-x mb-3" style={{ zIndex: 1080 }}>
+    <div
+      className="position-fixed bottom-0 start-50 translate-middle-x"
+      // ホームインジケータに重ならないよう、下余白へセーフエリアを足す（shock-lab#699）。
+      // Bootstrapのmb-3は!importantのため、インラインstyleで置き換える
+      style={{ zIndex: 1080, marginBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
+    >
       <div className="alert alert-info d-flex align-items-center gap-2 shadow mb-0" role="alert">
         <span>新しいバージョンがあります</span>
         <button type="button" className="btn btn-sm btn-primary" onClick={() => window.location.reload()}>
