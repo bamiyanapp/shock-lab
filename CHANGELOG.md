@@ -1,3 +1,10 @@
+# [1.52.0](https://github.com/bamiyanapp/shock-lab/compare/v1.51.0...v1.52.0) (2026-12-17)
+
+
+### Features
+
+* 競合解消済みの変更をまとめる ([#706](https://github.com/bamiyanapp/shock-lab/issues/706)) ([a9bbe42](https://github.com/bamiyanapp/shock-lab/commit/a9bbe42a815f4edb6576b36239557ea7f3c80e69)), closes [#699](https://github.com/bamiyanapp/shock-lab/issues/699)
+
 # [1.51.0](https://github.com/bamiyanapp/shock-lab/compare/v1.50.0...v1.51.0) (2026-12-17)
 
 
