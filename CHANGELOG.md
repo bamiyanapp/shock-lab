@@ -1,3 +1,10 @@
+## [1.49.2](https://github.com/bamiyanapp/shock-lab/compare/v1.49.1...v1.49.2) (2026-12-17)
+
+
+### Performance Improvements
+
+* **frontend:** フォントを[@fontsource](https://github.com/fontsource)で同梱する ([#695](https://github.com/bamiyanapp/shock-lab/issues/695)) ([8330e00](https://github.com/bamiyanapp/shock-lab/commit/8330e00980ca00b3040da58c77bd95a8d4a06322)), closes [#505](https://github.com/bamiyanapp/shock-lab/issues/505)
+
 ## [1.49.1](https://github.com/bamiyanapp/shock-lab/compare/v1.49.0...v1.49.1) (2026-12-11)
 
 
