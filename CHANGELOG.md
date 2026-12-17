@@ -1,3 +1,10 @@
+# [1.50.0](https://github.com/bamiyanapp/shock-lab/compare/v1.49.2...v1.50.0) (2026-12-17)
+
+
+### Features
+
+* スロー再生0.25倍とSliderRowテストをまとめる ([#698](https://github.com/bamiyanapp/shock-lab/issues/698)) ([11e4789](https://github.com/bamiyanapp/shock-lab/commit/11e4789712de9a0cd2e6065035bd047d84c74e5e)), closes [#60](https://github.com/bamiyanapp/shock-lab/issues/60) [#44](https://github.com/bamiyanapp/shock-lab/issues/44)
+
 ## [1.49.2](https://github.com/bamiyanapp/shock-lab/compare/v1.49.1...v1.49.2) (2026-12-17)
 
 
