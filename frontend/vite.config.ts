@@ -2,6 +2,7 @@ import { configDefaults } from 'vitest/config'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import getAppVersionDefine from './getAppVersionDefine.js' // symlink
+import { CONTENT_SECURITY_POLICY } from './src/contentSecurityPolicy.js'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -14,7 +15,24 @@ export default defineConfig({
   resolve: {
     preserveSymlinks: true,
   },
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      // CSPをmetaタグで注入する（issue #699）。開発サーバーではHMRの
+      // インラインスクリプトを塞いでしまうため、ビルド時にだけ注入する
+      name: 'inject-content-security-policy',
+      apply: 'build' as const,
+      transformIndexHtml() {
+        return [
+          {
+            tag: 'meta',
+            attrs: { 'http-equiv': 'Content-Security-Policy', content: CONTENT_SECURITY_POLICY },
+            injectTo: 'head-prepend' as const,
+          },
+        ]
+      },
+    },
+  ],
   define: {
     // トップページ必須表示項目（バージョン・更新日時）。dev-standards/docs/frontend-ui-conventions.md
     // 「トップページの必須構成」参照。frontend/package.jsonのversionは"0.0.0"固定
