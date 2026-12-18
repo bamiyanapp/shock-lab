@@ -40,6 +40,15 @@
         "semantic-release"
       ],
       "allowedVersions": "<26"
+    },
+    {
+      "description": "破壊的依存更新（major）は手動確認を残す。risk: highラベルで可視化し、自動マージ除外の対象にする（自動マージ方針）",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "addLabels": [
+        "risk: high"
+      ]
     }
   ]
 }
