@@ -1,3 +1,10 @@
+# [1.54.0](https://github.com/bamiyanapp/shock-lab/compare/v1.53.0...v1.54.0) (2026-12-18)
+
+
+### Features
+
+* 進められる変更をまとめる ([#714](https://github.com/bamiyanapp/shock-lab/issues/714)) ([0c8486e](https://github.com/bamiyanapp/shock-lab/commit/0c8486e5bcd04e15844eb20a1da2fb1b1bd3bbad)), closes [#699](https://github.com/bamiyanapp/shock-lab/issues/699)
+
 # [1.53.0](https://github.com/bamiyanapp/shock-lab/compare/v1.52.0...v1.53.0) (2026-12-17)
 
 
