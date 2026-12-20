@@ -72,4 +72,18 @@ describe("ResultViewer（issue #576）", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "リザルト" })).not.toBeInTheDocument();
   });
+  it("開いているビューはEscキーでも閉じられる", async () => {
+    const user = userEvent.setup();
+    render(<ResultViewer />);
+    act(() => {
+      useSimulationStore.getState().startRun();
+      useSimulationStore.getState().finishRun(goalResult);
+    });
+    expect(screen.getByRole("dialog", { name: "リザルト" })).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "リザルト" })).toBeInTheDocument();
+  });
+
 });
