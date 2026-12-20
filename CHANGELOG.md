@@ -1,3 +1,10 @@
+## [1.55.2](https://github.com/bamiyanapp/shock-lab/compare/v1.55.1...v1.55.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* リザルトのモーダルをEscキーでも閉じられるようにする（[#750](https://github.com/bamiyanapp/shock-lab/issues/750)） ([#751](https://github.com/bamiyanapp/shock-lab/issues/751)) ([ab0e06a](https://github.com/bamiyanapp/shock-lab/commit/ab0e06a85f655448921b284c5d8a03ede705cdbd))
+
 ## [1.55.1](https://github.com/bamiyanapp/shock-lab/compare/v1.55.0...v1.55.1) (2026-12-20)
 
 
