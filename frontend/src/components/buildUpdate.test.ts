@@ -18,6 +18,15 @@ describe("新しいビルドの検知（issue #643）", () => {
     expect(extractEntryScript("<html></html>")).toBeNull();
   });
 
+  it("属性の順序・引用符が違っても取り出し、エントリでないスクリプトは拾わない", () => {
+    expect(extractEntryScript("<script src='/shock-lab/assets/index-abc.js' type='module'></script>")).toBe(
+      "/shock-lab/assets/index-abc.js"
+    );
+    const withOther = '<script type="module" src="/other.js"></script>' + html("/shock-lab/assets/index-abc.js");
+    expect(extractEntryScript(withOther)).toBe("/shock-lab/assets/index-abc.js");
+    expect(extractEntryScript('<script type="module" src="/other.js"></script>')).toBeNull();
+  });
+
   it("実行中のスクリプトが無い（開発時・テスト時）ときは、確認せずfalse", async () => {
     const fetcher = vi.fn();
     expect(getRunningEntryScript()).toBeNull();

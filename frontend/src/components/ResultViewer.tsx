@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSimulationStore } from "../store/simulationStore";
 import { GraphPanel } from "./GraphPanel";
 import { ResultScreen } from "./ResultScreen";
@@ -21,6 +21,17 @@ export function ResultViewer() {
     setPreviousPhase(phase);
     setOpen(phase === "finished");
   }
+
+  // モーダル表示中はEscキーでも閉じられるようにする（閉じるボタン・背景クリックと同じ）。
+  // フォーカスがモーダル外にあっても効くよう、windowで受ける
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open]);
 
   if (!available) return null;
 
