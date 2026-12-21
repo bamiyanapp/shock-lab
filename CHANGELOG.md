@@ -1,3 +1,10 @@
+## [1.55.3](https://github.com/bamiyanapp/shock-lab/compare/v1.55.2...v1.55.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* ミュート中でも鳴っていた音声アンロック再生を無音化する（[#53](https://github.com/bamiyanapp/shock-lab/issues/53)） ([#744](https://github.com/bamiyanapp/shock-lab/issues/744)) ([e425255](https://github.com/bamiyanapp/shock-lab/commit/e4252552fb29ef674673c35e978ef459a4423ea2))
+
 ## [1.55.2](https://github.com/bamiyanapp/shock-lab/compare/v1.55.1...v1.55.2) (2026-12-20)
 
 
