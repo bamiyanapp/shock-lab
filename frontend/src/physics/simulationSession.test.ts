@@ -271,7 +271,9 @@ describe("SimulationSession", () => {
 
     it("3001件目で先頭が捨てられる", () => {
       const session = createSession("flat", 0);
-      for (let i = 0; i < MAX_HISTORY_SAMPLES * 6 + 6; i += 1) session.stepForTest();
+      // 履歴の記録は、afterUpdateの中だけで行う。物理計算（Matter.Engine.update）は不要のため省き、
+      // 約18000tickぶんの実行時間を、CIの60秒の制限に対して、十分に短くする。
+      for (let i = 0; i < MAX_HISTORY_SAMPLES * 6 + 6; i += 1) session.afterUpdate();
       expect(session.history).toHaveLength(MAX_HISTORY_SAMPLES);
       expect(session.history[0].timeSec).toBeCloseTo(0.2, 5);
     });
