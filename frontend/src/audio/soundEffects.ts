@@ -29,16 +29,24 @@ function createSoundEffect(url: string): SoundEffect {
       // iOS Safari等は音声要素ごとに、ユーザー操作の文脈内で一度再生されるまで
       // プログラム的な再生を許可しない。ユーザー操作起点のイベント内で再生後すぐ
       // 停止・巻き戻すことで「再生済み」の状態にし、以降の非同期な再生を可能にする。
+      // アンロック再生自体は聞こえないよう要素を一時的にミュートする。そうしないと
+      // ミュート中（issue #53）でも開始ボタン押下時に衝撃音・成功音が一瞬鳴ってしまう。
+      const wasMuted = audio.muted;
+      audio.muted = true;
+      const restore = () => {
+        audio.muted = wasMuted;
+      };
       try {
-        audio
-          .play()
-          ?.then(() => {
+        // play()がPromiseを返さない実装でも、停止とミュート復元が必ず走るよう包む
+        Promise.resolve(audio.play())
+          .then(() => {
             audio.pause();
             audio.currentTime = 0;
+            restore();
           })
-          .catch(() => {});
+          .catch(restore);
       } catch {
-        // 無視する。
+        restore();
       }
     },
   };
