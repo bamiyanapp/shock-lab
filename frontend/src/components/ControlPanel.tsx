@@ -1,23 +1,12 @@
 import { useId } from "react";
 import { useSimulationStore } from "../store/simulationStore";
-import { VEHICLE_PRESETS } from "../store/vehiclePresets";
+import { CUSTOM_PRESET_ID, VEHICLE_PRESETS, findMatchingPresetId } from "../store/vehiclePresets";
 import { buildShareUrl } from "../store/urlConfig";
 import { DRIVE_TYPES, PARAMETER_RANGES } from "../store/parameterRanges";
-import type { VehicleConfig } from "../types/vehicle";
 import ShareButton from "./ShareButton.jsx";
 import { SliderRow } from "./SliderRow";
 import { DriveTypeIcon } from "./DriveTypeIcon";
 import { DRIVE_TYPE_LABELS } from "./driveTypeIcons";
-
-const CUSTOM_PRESET_ID = "custom";
-
-// 現在の車両設定がいずれかのプリセットと全項目一致するときはそのIDを、一致しなければ
-// 「カスタム」を返す（スライダー変更後・共有URL読み込み後も表示が実態と一致するように）。
-function findMatchingPresetId(vehicle: VehicleConfig): string {
-  const serialized = JSON.stringify(vehicle);
-  const match = VEHICLE_PRESETS.find((preset) => JSON.stringify(preset.config) === serialized);
-  return match?.id ?? CUSTOM_PRESET_ID;
-}
 
 export function ControlPanel() {
   const vehicle = useSimulationStore((state) => state.vehicle);

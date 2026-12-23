@@ -25,6 +25,7 @@ function finishWith(result: SimulationResult) {
 
 describe("ResultScreen", () => {
   beforeEach(() => {
+    window.localStorage.clear();
     useSimulationStore.getState().reset();
   });
 
@@ -69,5 +70,26 @@ describe("ResultScreen", () => {
     expect(screen.getByText("到達距離: 123 m")).toBeInTheDocument();
     expect(screen.getByText("最大衝撃: 2.50 G")).toBeInTheDocument();
     expect(screen.queryByText("走破タイム: 12.3 秒")).not.toBeInTheDocument();
+  });
+
+  it("最速記録を更新したゴールは、「最速記録を更新」と出す（issue #764）", () => {
+    finishWith(goalResult({ elapsedSeconds: 12.3 }));
+    render(<ResultScreen />);
+    expect(screen.getByText("最速記録を更新")).toBeInTheDocument();
+  });
+
+  it("更新しなかったゴールは、その路面の最速タイムを出す（issue #764）", () => {
+    finishWith(goalResult({ elapsedSeconds: 12.3 }));
+    useSimulationStore.getState().restartRun();
+    useSimulationStore.getState().finishRun(goalResult({ elapsedSeconds: 15.1 }));
+    render(<ResultScreen />);
+    expect(screen.queryByText("最速記録を更新")).not.toBeInTheDocument();
+    expect(screen.getByText("小さい段差の最速: 12.3 秒")).toBeInTheDocument();
+  });
+
+  it("リタイアには、記録を出さない（issue #764）", () => {
+    finishWith(goalResult({ outcome: "retire", rank: null, retireReason: "stuck" }));
+    render(<ResultScreen />);
+    expect(screen.queryByText("最速記録を更新")).not.toBeInTheDocument();
   });
 });
