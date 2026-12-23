@@ -1,3 +1,10 @@
+# [1.56.0](https://github.com/bamiyanapp/shock-lab/compare/v1.55.3...v1.56.0) (2026-12-23)
+
+
+### Features
+
+* **records:** 路面ごとの最速記録を端末へ保存し、その設定を呼び出して再現できるようにする ([#765](https://github.com/bamiyanapp/shock-lab/issues/765)) ([8532648](https://github.com/bamiyanapp/shock-lab/commit/85326487abbcbc859c35351606883645b97e2dee)), closes [#764](https://github.com/bamiyanapp/shock-lab/issues/764)
+
 ## [1.55.3](https://github.com/bamiyanapp/shock-lab/compare/v1.55.2...v1.55.3) (2026-12-21)
 
 
