@@ -37,10 +37,12 @@ export function SettingsTabList({
 /** 横に並べたパネル。切り替えはタブ見出しのボタンだけで、スワイプは無効。全てのパネルを常にマウントし、切り替えで状態が消えないようにする。 */
 export function SettingsPanels({
   tabs,
+  activeIndex,
   scrollerRef,
   onScroll,
 }: {
   tabs: SettingsTab[];
+  activeIndex: number;
   scrollerRef: RefObject<HTMLDivElement | null>;
   onScroll: () => void;
 }) {
@@ -63,12 +65,16 @@ export function SettingsPanels({
         overflowX: "hidden",
       }}
     >
-      {tabs.map((tab) => (
+      {tabs.map((tab, index) => (
         <div
           key={tab.id}
           role="tabpanel"
           id={`settings-panel-${tab.id}`}
           aria-labelledby={`settings-tab-${tab.id}`}
+          // 見えていないパネルはマウントしたままにするが、キーボードの
+          // フォーカスや読み上げが画面外のスライダーへ入らないようにする
+          inert={index !== activeIndex}
+          aria-hidden={index !== activeIndex}
           style={{ flex: "0 0 100%", minWidth: 0, paddingInline: 2 }}
         >
           {tab.content}

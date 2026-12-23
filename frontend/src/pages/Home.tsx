@@ -47,6 +47,7 @@ export function Home() {
       </div>
       <SettingsPanels
         tabs={SETTINGS_TABS}
+        activeIndex={settingsTabs.activeIndex}
         scrollerRef={settingsTabs.scrollerRef}
         onScroll={settingsTabs.handleScroll}
       />
