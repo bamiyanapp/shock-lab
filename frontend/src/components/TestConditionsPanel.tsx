@@ -1,18 +1,10 @@
 import { useId } from "react";
 import { useSimulationStore } from "../store/simulationStore";
 import { PARAMETER_RANGES, TERRAIN_TYPES } from "../store/parameterRanges";
-import type { TerrainType } from "../types/vehicle";
+import { TERRAIN_LABELS } from "./terrainLabels";
 import { SliderRow } from "./SliderRow";
 import { TerrainIcon } from "./TerrainIcon";
 
-const TERRAIN_LABELS: Record<TerrainType, string> = {
-  flat: "平坦路",
-  smallBump: "小さい段差",
-  largeBump: "大きい段差",
-  hugeSpeedBump: "巨大スピードバンプ",
-  washboard: "洗濯板（波状路）",
-  jumpRamp: "ジャンプ台",
-};
 const KMH_PER_MS = 3.6;
 
 // 路面（アイコンつきのラジオボタン。issue #539）と試験速度の選択（issue #445）。変更すると走行は未開始に戻る（ストアが担う）。

@@ -5,11 +5,14 @@ import type {
   VehicleConfig,
   TestConditions,
   SimulationMetrics,
+  TerrainType,
 } from "../types/vehicle";
 import { VEHICLE_PRESETS } from "./vehiclePresets";
 import { MAX_HISTORY_SAMPLES } from "../physics/units";
 import { sanitizeTestConditions, sanitizeVehicleConfig } from "./parameterRanges";
 import type { ResultRank, ResultStats } from "../physics/resultRank";
+import { loadBestRecords, saveBestRecords, updateBestRecords } from "./bestRecords";
+import type { BestRecords } from "./bestRecords";
 
 /** 走行の状態。idle=未開始、running=走行中、paused=一時停止、finished=ゴールまたはリタイアで終了 */
 export type RunPhase = "idle" | "running" | "paused" | "finished";
@@ -48,6 +51,10 @@ interface SimulationState {
   metricsHistory: HistorySample[];
   /** ゴール到達時のリザルト。未到達・リスタート後はnull */
   result: SimulationResult | null;
+  /** 路面ごとの最速記録（端末のlocalStorageへ保存。issue #764） */
+  bestRecords: BestRecords;
+  /** 今回のゴールで、その路面の最速記録を更新したか */
+  isNewBestRecord: boolean;
   /** true時はクリック音・衝撃音・エンジン音等すべてのサウンドフィードバックを無音にする（issue #53） */
   isMuted: boolean;
   /** true時はスロー再生（0.25倍）。物理のtickの刻みは変えず、実行頻度だけを下げる（issue #60） */
@@ -66,6 +73,8 @@ interface SimulationState {
   finishRun: (result: SimulationResult) => void;
   /** 車体位置・履歴を最初の状態へ戻し、そのまま走行を再開する（車両パラメータは維持する） */
   restartRun: () => void;
+  /** 保存した最速記録の車両設定・試験条件を読み込み、走行を未開始へ戻す（記録の再現。issue #764） */
+  applyBestRecord: (terrainType: TerrainType) => void;
   setMuted: (isMuted: boolean) => void;
   setSlowMotion: (isSlowMotion: boolean) => void;
   reset: () => void;
@@ -89,6 +98,7 @@ function resetRunState(runToken: number) {
     metrics: INITIAL_METRICS,
     metricsHistory: [],
     result: null,
+    isNewBestRecord: false,
   };
 }
 
@@ -100,6 +110,8 @@ export const useSimulationStore = create<SimulationState>((set) => ({
   runToken: 0,
   metricsHistory: [],
   result: null,
+  bestRecords: loadBestRecords(),
+  isNewBestRecord: false,
   isMuted: false,
   isSlowMotion: false,
   setVehicle: (vehicle) =>
@@ -132,13 +144,33 @@ export const useSimulationStore = create<SimulationState>((set) => ({
     ),
   pauseRun: () => set((state) => (state.phase === "running" ? { phase: "paused" } : {})),
   resumeRun: () => set((state) => (state.phase === "paused" ? { phase: "running" } : {})),
-  finishRun: (result) => set((state) => (state.phase === "running" ? { phase: "finished", result } : {})),
+  finishRun: (result) =>
+    set((state) => {
+      if (state.phase !== "running") return {};
+      // ゴールした走行だけを、最速記録の候補にする（リタイアは対象外）。
+      if (result.outcome !== "goal") return { phase: "finished", result };
+      const { records, isNewBest } = updateBestRecords(state.bestRecords, {
+        elapsedSeconds: result.elapsedSeconds,
+        recordedAt: new Date().toISOString(),
+        vehicle: state.vehicle,
+        testConditions: state.testConditions,
+      });
+      if (isNewBest) saveBestRecords(records);
+      return { phase: "finished", result, bestRecords: records, isNewBestRecord: isNewBest };
+    }),
   restartRun: () =>
     set((state) =>
       computeStaticState(state.vehicle).isBottomedOutAtStart
         ? { ...resetRunState(state.runToken) }
         : { ...resetRunState(state.runToken), phase: "running" }
     ),
+  applyBestRecord: (terrainType) =>
+    set((state) => {
+      const record = state.bestRecords[terrainType];
+      if (!record) return {};
+      // 保存した設定を、まるごと置き換える（読み込み時に検証済み）。
+      return { vehicle: record.vehicle, testConditions: record.testConditions, ...resetRunState(state.runToken) };
+    }),
   setMuted: (isMuted) => set({ isMuted }),
   setSlowMotion: (isSlowMotion) => set({ isSlowMotion }),
   reset: () =>
@@ -150,6 +182,8 @@ export const useSimulationStore = create<SimulationState>((set) => ({
       phase: "idle",
       runToken: 0,
       result: null,
+      bestRecords: {},
+      isNewBestRecord: false,
       isSlowMotion: false,
     }),
 }));

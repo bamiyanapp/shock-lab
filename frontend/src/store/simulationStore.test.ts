@@ -1,8 +1,11 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import { useSimulationStore } from "./simulationStore";
+import type { SimulationResult } from "./simulationStore";
+import { BEST_RECORDS_STORAGE_KEY, loadBestRecords } from "./bestRecords";
 
 describe("useSimulationStore", () => {
   beforeEach(() => {
+    window.localStorage.clear();
     useSimulationStore.getState().reset();
   });
 
@@ -141,5 +144,75 @@ describe("useSimulationStore", () => {
     useSimulationStore.getState().reset();
     useSimulationStore.getState().startRun();
     expect(useSimulationStore.getState().phase).toBe("running");
+  });
+
+  describe("路面ごとの最速記録（issue #764）", () => {
+    const goal = (elapsedSeconds: number): SimulationResult => ({
+      outcome: "goal",
+      rank: "A",
+      elapsedSeconds,
+      distanceMeters: 325,
+      maxImpact: 1,
+      bottomOutCount: 0,
+      averageAbsVerticalG: 0.1,
+    });
+    const finishWith = (result: SimulationResult) => {
+      const store = useSimulationStore.getState();
+      if (store.phase !== "running") {
+        if (store.phase !== "idle") store.restartRun();
+        else store.startRun();
+      }
+      useSimulationStore.getState().finishRun(result);
+    };
+
+    it("ゴールすると、その路面の記録として、設定と一緒に残り、端末へ保存される", () => {
+      useSimulationStore.getState().setTestConditions({ terrainType: "flat", speed: 25 });
+      finishWith(goal(14.2));
+      const state = useSimulationStore.getState();
+      expect(state.isNewBestRecord).toBe(true);
+      expect(state.bestRecords.flat?.elapsedSeconds).toBeCloseTo(14.2, 5);
+      expect(state.bestRecords.flat?.testConditions).toEqual({ terrainType: "flat", speed: 25 });
+      expect(state.bestRecords.flat?.vehicle).toEqual(state.vehicle);
+      expect(loadBestRecords().flat?.elapsedSeconds).toBeCloseTo(14.2, 5);
+    });
+
+    it("遅いタイムでは更新せず、速いタイムでは更新する", () => {
+      useSimulationStore.getState().setTestConditions({ terrainType: "flat" });
+      finishWith(goal(14));
+      finishWith(goal(15));
+      expect(useSimulationStore.getState().isNewBestRecord).toBe(false);
+      expect(useSimulationStore.getState().bestRecords.flat?.elapsedSeconds).toBeCloseTo(14, 5);
+      finishWith(goal(13));
+      expect(useSimulationStore.getState().isNewBestRecord).toBe(true);
+      expect(useSimulationStore.getState().bestRecords.flat?.elapsedSeconds).toBeCloseTo(13, 5);
+    });
+
+    it("リタイアは、記録しない", () => {
+      finishWith({ ...goal(5), outcome: "retire", rank: null, retireReason: "overturned" });
+      expect(useSimulationStore.getState().bestRecords).toEqual({});
+      expect(window.localStorage.getItem(BEST_RECORDS_STORAGE_KEY)).toBeNull();
+    });
+
+    it("applyBestRecordは、保存した設定を読み込み、走行を未開始へ戻す。記録が無い路面では、何もしない", () => {
+      const store = useSimulationStore.getState();
+      store.setVehicle({ body: { ...store.vehicle.body, weightKg: 1500 } });
+      store.setTestConditions({ terrainType: "jumpRamp", speed: 18 });
+      finishWith(goal(33));
+      const recorded = useSimulationStore.getState().vehicle;
+
+      // 設定を変えてから、記録を呼び出す
+      useSimulationStore.getState().setVehicle({ body: { ...recorded.body, weightKg: 1000 } });
+      useSimulationStore.getState().setTestConditions({ terrainType: "flat", speed: 5 });
+      useSimulationStore.getState().applyBestRecord("jumpRamp");
+      const state = useSimulationStore.getState();
+      expect(state.vehicle).toEqual(recorded);
+      expect(state.testConditions).toEqual({ terrainType: "jumpRamp", speed: 18 });
+      expect(state.phase).toBe("idle");
+      expect(state.result).toBeNull();
+
+      const before = useSimulationStore.getState();
+      useSimulationStore.getState().applyBestRecord("washboard");
+      expect(useSimulationStore.getState().vehicle).toBe(before.vehicle);
+    });
   });
 });

@@ -1,6 +1,7 @@
 import { useSimulationStore } from "../store/simulationStore";
 import type { ResultRank } from "../physics/resultRank";
 import type { RetireReason } from "../store/simulationStore";
+import { TERRAIN_LABELS } from "./terrainLabels";
 
 const RANK_BADGE_CLASSES: Record<ResultRank, string> = {
   S: "text-bg-warning",
@@ -19,6 +20,9 @@ const RETIRE_LABELS: Record<RetireReason, string> = {
 export function ResultScreen() {
   const result = useSimulationStore((state) => state.result);
   const restartRun = useSimulationStore((state) => state.restartRun);
+  const terrainType = useSimulationStore((state) => state.testConditions.terrainType);
+  const bestRecord = useSimulationStore((state) => state.bestRecords[terrainType]);
+  const isNewBestRecord = useSimulationStore((state) => state.isNewBestRecord);
 
   if (!result) return null;
 
@@ -42,6 +46,17 @@ export function ResultScreen() {
             <>
               <li>平均G（乗り心地）: {result.averageAbsVerticalG.toFixed(2)} G</li>
               <li>走破タイム: {result.elapsedSeconds.toFixed(1)} 秒</li>
+              {isNewBestRecord ? (
+                <li>
+                  <span className="badge text-bg-danger">最速記録を更新</span> {TERRAIN_LABELS[terrainType]}
+                </li>
+              ) : (
+                bestRecord && (
+                  <li>
+                    {TERRAIN_LABELS[terrainType]}の最速: {bestRecord.elapsedSeconds.toFixed(1)} 秒
+                  </li>
+                )
+              )}
             </>
           )}
         </ul>
