@@ -1,3 +1,10 @@
+## [1.56.2](https://github.com/bamiyanapp/shock-lab/compare/v1.56.1...v1.56.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* 上下加速度に有限でない値が混ざっても最大衝撃と結果表示がNaNにならないようにする ([#776](https://github.com/bamiyanapp/shock-lab/issues/776)) ([13bf211](https://github.com/bamiyanapp/shock-lab/commit/13bf211115ddbe6f44128de417c6db5550fb29e2)), closes [#775](https://github.com/bamiyanapp/shock-lab/issues/775)
+
 ## [1.56.1](https://github.com/bamiyanapp/shock-lab/compare/v1.56.0...v1.56.1) (2026-12-24)
 
 
