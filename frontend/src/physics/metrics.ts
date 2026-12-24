@@ -48,11 +48,17 @@ export function computeMetrics(sample: MetricsSample): SimulationMetrics {
 
   const speed = (Math.hypot(chassisVelocity.x, chassisVelocity.y) * STEPS_PER_SECOND) / PIXELS_PER_METER;
 
-  const window = recentVerticalAccelerationsPxPerStep2.slice(-VERTICAL_G_AVERAGE_TICKS);
+  // 物理演算が一時的に有限でない値を返しても、移動平均と最大衝撃へ
+  // 混ぜない。NaNが一度混ざるとMath.maxの結果がNaNのまま残り、以降の
+  // 最大衝撃・ランク・結果表示（NaN G）が走行の終わりまで壊れてしまう
+  const window = recentVerticalAccelerationsPxPerStep2
+    .slice(-VERTICAL_G_AVERAGE_TICKS)
+    .filter((value) => Number.isFinite(value));
   const averageAccelerationPxPerStep2 = window.length > 0 ? window.reduce((sum, value) => sum + value, 0) / window.length : 0;
   const verticalAccelerationMs2 = (averageAccelerationPxPerStep2 * STEPS_PER_SECOND * STEPS_PER_SECOND) / PIXELS_PER_METER;
   const verticalG = verticalAccelerationMs2 / GRAVITY_MS2;
-  const maxImpact = Math.max(previousMaxImpact, Math.abs(verticalG));
+  const previousFiniteMaxImpact = Number.isFinite(previousMaxImpact) ? previousMaxImpact : 0;
+  const maxImpact = Math.max(previousFiniteMaxImpact, Math.abs(verticalG));
 
   // 前後いずれかの軸が底付き（ストロークを使い切った）状態なら底付きとみなす。
   // 入る閾値と抜ける閾値を分けて（ヒステリシス）、1回の衝撃の跳ね返りを複数回に数えない。

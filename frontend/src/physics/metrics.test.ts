@@ -90,3 +90,20 @@ describe("computeMetrics", () => {
     expect(again.bottomOutCount).toBe(2);
   });
 });
+
+describe("computeMetrics with non-finite samples", () => {
+  it("ignores NaN/Infinity accelerations instead of poisoning verticalG and maxImpact", () => {
+    const metrics = computeMetrics({
+      ...restSample,
+      recentVerticalAccelerationsPxPerStep2: [Number.NaN, Number.POSITIVE_INFINITY],
+      previousMaxImpact: 1.5,
+    });
+    expect(metrics.verticalG).toBe(0);
+    expect(metrics.maxImpact).toBe(1.5);
+  });
+
+  it("recovers from a non-finite previousMaxImpact", () => {
+    const metrics = computeMetrics({ ...restSample, previousMaxImpact: Number.NaN });
+    expect(metrics.maxImpact).toBe(0);
+  });
+});
