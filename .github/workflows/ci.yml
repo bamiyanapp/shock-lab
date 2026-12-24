@@ -46,6 +46,8 @@ jobs:
       # 「base_branchと同期済みでないとマージ不可」（up-to-date required）のブランチ保護が
       # 前提。この前提が崩れている場合はfalseへ戻すこと。
       skip_verification_on_push: true
+      # 自動マージの後に、待機中のイシューを拾い直す（連鎖。dev-standards docs/claude-auto-pickup.md、issue #782）。
+      post_merge_workflows: claude-repick.yml
     secrets:
       # mergeジョブのスカッシュマージをBOT_TOKENで行わないと、GITHUB_TOKENによる
       # pushはGitHub Actions上で新たなワークフロー実行のトリガーにならず、
