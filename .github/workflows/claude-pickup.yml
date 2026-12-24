@@ -1,0 +1,25 @@
+name: Claude Pickup
+# ラベル ready-for-auto を付けたイシューへ、Claudeが自動で着手し、PRを作る（dev-standardsの共通workflow）。
+# 仕組み: dev-standards/docs/claude-auto-pickup.md ／ 導入: claude-auto-pickup-setup.md（issue #782）
+on:
+  issues: # zizmor: ignore[dangerous-triggers] 着手してよい人は、共通版が絞る
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+  actions: write
+
+jobs:
+  pickup:
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@v2.250.1
+    with:
+      # frontend単一パッケージ構成。検査（lint・型を含むビルド・単体テスト）を、Claudeが実行できるようにする。
+      node_version: "22"
+      setup_command: npm --prefix frontend ci
+      check_tools: Bash(npm --prefix frontend run lint:*),Bash(npm --prefix frontend run build:*),Bash(npm --prefix frontend run test:*)
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
