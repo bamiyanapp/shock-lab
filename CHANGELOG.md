@@ -1,3 +1,10 @@
+## [1.56.1](https://github.com/bamiyanapp/shock-lab/compare/v1.56.0...v1.56.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* 設定タブの見えていないパネルへキーボードフォーカスと読み上げが入らないようにする（[#770](https://github.com/bamiyanapp/shock-lab/issues/770)） ([#771](https://github.com/bamiyanapp/shock-lab/issues/771)) ([c46a4d9](https://github.com/bamiyanapp/shock-lab/commit/c46a4d9b2936b25e7ddb58f4696af12090b8f63a))
+
 # [1.56.0](https://github.com/bamiyanapp/shock-lab/compare/v1.55.3...v1.56.0) (2026-12-23)
 
 
