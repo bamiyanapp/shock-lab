@@ -16,7 +16,7 @@ function Harness() {
   return (
     <div>
       <SettingsTabList tabs={TABS} activeIndex={tabs.activeIndex} onSelect={tabs.goTo} />
-      <SettingsPanels tabs={TABS} scrollerRef={tabs.scrollerRef} onScroll={tabs.handleScroll} />
+      <SettingsPanels tabs={TABS} activeIndex={tabs.activeIndex} scrollerRef={tabs.scrollerRef} onScroll={tabs.handleScroll} />
     </div>
   );
 }
@@ -33,13 +33,27 @@ describe("設定の切り替え（issue #550）", () => {
   it("全てのパネルが常にマウントされている（切り替えても、入力中の状態が消えない）", async () => {
     const user = userEvent.setup();
     render(<Harness />);
+    await user.click(screen.getByRole("tab", { name: "車両" }));
     const input = screen.getByLabelText("入力B", { selector: "input" });
     await user.type(input, "abc");
 
-    await user.click(screen.getByRole("tab", { name: "車両" }));
     await user.click(screen.getByRole("tab", { name: "試験条件" }));
 
     expect(screen.getByLabelText("入力B", { selector: "input" })).toHaveValue("abc");
+  });
+
+  it("見えていないパネルはinertで、フォーカスや読み上げの対象にならない", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const panels = screen.getAllByRole("tabpanel", { hidden: true });
+    expect(panels[0]).not.toHaveAttribute("inert");
+    expect(panels[1]).toHaveAttribute("inert");
+    expect(panels[1]).toHaveAttribute("aria-hidden", "true");
+
+    await user.click(screen.getByRole("tab", { name: "車両" }));
+    expect(panels[0]).toHaveAttribute("inert");
+    expect(panels[1]).not.toHaveAttribute("inert");
+    expect(panels[1]).toHaveAttribute("aria-hidden", "false");
   });
 
   it("タブを押すと、選択が移り、そのパネルへ横スクロールする", async () => {

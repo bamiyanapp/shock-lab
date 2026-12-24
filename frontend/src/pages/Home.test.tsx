@@ -77,6 +77,10 @@ describe("Home", () => {
     expect(screen.getByRole("tab", { name: "車両" })).toBeInTheDocument();
     const scroller = screen.getByTestId("settings-scroller");
     expect(scroller).toContainElement(screen.getByRole("group", { name: "路面" }));
+    // 見えていないパネルはaria-hiddenのため、車両タブへ切り替えてから確認する
+    act(() => {
+      screen.getByRole("tab", { name: "車両" }).click();
+    });
     expect(scroller).toContainElement(screen.getByRole("group", { name: "駆動方式" }));
   });
 
