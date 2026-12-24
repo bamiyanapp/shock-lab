@@ -67,6 +67,8 @@ test('開始→一時停止→再開/最初から→スライダー変更で開�
   await expect(page.getByRole('button', { name: '最初から' })).toBeVisible()
 
   // 一時停止中に設定を変えると、状態が食い違わず「開始」に戻る
+  // 見えていないパネルはinertのため、車両タブへ切り替えてから操作する
+  await page.getByRole('tab', { name: '車両', exact: true }).click()
   const weight = page.getByRole('slider', { name: /車重/ })
   await weight.fill('1500')
   await expect(page.getByRole('button', { name: '開始' })).toBeVisible()

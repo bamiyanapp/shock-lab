@@ -2,6 +2,8 @@ import { test, expect, pauseButton } from './fixtures'
 
 test('プリセット「トラック」を選ぶと車重が8000になる', async ({ page }) => {
   await page.goto('/shock-lab/')
+  // 見えていないパネルはinertのため、車両タブへ切り替えてから操作する
+  await page.getByRole('tab', { name: '車両', exact: true }).click()
   await page.getByLabel('プリセット').selectOption({ label: 'トラック' })
 
   await expect(page.getByRole('slider', { name: /車重/ })).toHaveValue('8000')
