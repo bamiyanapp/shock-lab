@@ -1,3 +1,10 @@
+# [1.57.0](https://github.com/bamiyanapp/shock-lab/compare/v1.56.2...v1.57.0) (2026-12-25)
+
+
+### Features
+
+* **records:** 最速記録が消えないよう永続化を強める ([#795](https://github.com/bamiyanapp/shock-lab/issues/795)) ([6ed162f](https://github.com/bamiyanapp/shock-lab/commit/6ed162f08c113288792f1e4ac1f99deeaae51d8d)), closes [#794](https://github.com/bamiyanapp/shock-lab/issues/794)
+
 ## [1.56.2](https://github.com/bamiyanapp/shock-lab/compare/v1.56.1...v1.56.2) (2026-12-24)
 
 
