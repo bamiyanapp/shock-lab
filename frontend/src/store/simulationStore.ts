@@ -11,7 +11,7 @@ import { VEHICLE_PRESETS } from "./vehiclePresets";
 import { MAX_HISTORY_SAMPLES } from "../physics/units";
 import { sanitizeTestConditions, sanitizeVehicleConfig } from "./parameterRanges";
 import type { ResultRank, ResultStats } from "../physics/resultRank";
-import { loadBestRecords, saveBestRecords, updateBestRecords } from "./bestRecords";
+import { loadBestRecords, mergeBestRecords, saveBestRecords, updateBestRecords } from "./bestRecords";
 import type { BestRecords } from "./bestRecords";
 
 /** 走行の状態。idle=未開始、running=走行中、paused=一時停止、finished=ゴールまたはリタイアで終了 */
@@ -149,13 +149,15 @@ export const useSimulationStore = create<SimulationState>((set) => ({
       if (state.phase !== "running") return {};
       // ゴールした走行だけを、最速記録の候補にする（リタイアは対象外）。
       if (result.outcome !== "goal") return { phase: "finished", result };
-      const { records, isNewBest } = updateBestRecords(state.bestRecords, {
+      // 保存済みの記録と突き合わせる。別タブで保存された記録を上書きして消さない（issue #794）。
+      const { records, isNewBest } = updateBestRecords(mergeBestRecords(loadBestRecords(), state.bestRecords), {
         elapsedSeconds: result.elapsedSeconds,
         recordedAt: new Date().toISOString(),
         vehicle: state.vehicle,
         testConditions: state.testConditions,
       });
-      if (isNewBest) saveBestRecords(records);
+      // 更新が無くても保存し直す。保存済みと手元の記録をそろえ、永続化も求め直す。
+      saveBestRecords(records);
       return { phase: "finished", result, bestRecords: records, isNewBestRecord: isNewBest };
     }),
   restartRun: () =>
@@ -182,7 +184,8 @@ export const useSimulationStore = create<SimulationState>((set) => ({
       phase: "idle",
       runToken: 0,
       result: null,
-      bestRecords: {},
+      // 初期化しても、保存済みの最速記録は消さない（issue #794）。
+      bestRecords: loadBestRecords(),
       isNewBestRecord: false,
       isSlowMotion: false,
     }),
