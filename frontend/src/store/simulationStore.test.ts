@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import { useSimulationStore } from "./simulationStore";
 import type { SimulationResult } from "./simulationStore";
-import { BEST_RECORDS_STORAGE_KEY, loadBestRecords } from "./bestRecords";
+import { BEST_RECORDS_STORAGE_KEY, loadBestRecords, saveBestRecords } from "./bestRecords";
 
 describe("useSimulationStore", () => {
   beforeEach(() => {
@@ -185,6 +185,32 @@ describe("useSimulationStore", () => {
       finishWith(goal(13));
       expect(useSimulationStore.getState().isNewBestRecord).toBe(true);
       expect(useSimulationStore.getState().bestRecords.flat?.elapsedSeconds).toBeCloseTo(13, 5);
+    });
+
+    it("別タブで保存された記録を、ゴール時の保存で消さない（issue #794）", () => {
+      // 手元のストアが知らない記録が、保存済みにある状態を作る。
+      const store = useSimulationStore.getState();
+      saveBestRecords({
+        jumpRamp: {
+          elapsedSeconds: 30,
+          recordedAt: "2026-12-25T00:00:00.000Z",
+          vehicle: store.vehicle,
+          testConditions: { terrainType: "jumpRamp", speed: 20 },
+        },
+      });
+      useSimulationStore.getState().setTestConditions({ terrainType: "flat" });
+      finishWith(goal(14));
+      expect(loadBestRecords().jumpRamp?.elapsedSeconds).toBe(30);
+      expect(loadBestRecords().flat?.elapsedSeconds).toBeCloseTo(14, 5);
+      expect(useSimulationStore.getState().bestRecords.jumpRamp?.elapsedSeconds).toBe(30);
+    });
+
+    it("初期化しても、保存済みの最速記録は消えない（issue #794）", () => {
+      useSimulationStore.getState().setTestConditions({ terrainType: "flat" });
+      finishWith(goal(14));
+      useSimulationStore.getState().reset();
+      expect(useSimulationStore.getState().bestRecords.flat?.elapsedSeconds).toBeCloseTo(14, 5);
+      expect(loadBestRecords().flat?.elapsedSeconds).toBeCloseTo(14, 5);
     });
 
     it("リタイアは、記録しない", () => {

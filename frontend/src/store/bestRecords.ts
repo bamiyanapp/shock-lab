@@ -83,6 +83,22 @@ export function updateBestRecords(
   return { records: { ...records, [terrainType]: candidate }, isNewBest: true };
 }
 
+/**
+ * 2つの記録を、路面ごとに速い方を残して合わせる純粋関数（issue #794）。
+ * 別タブ・別ウィンドウで保存された記録を、古い状態を持ったタブが上書きして消さないために使う。
+ * 同じタイムは、先に渡した方（保存済み）を残す。
+ */
+export function mergeBestRecords(saved: BestRecords, current: BestRecords): BestRecords {
+  const merged: BestRecords = { ...saved };
+  for (const terrainType of TERRAIN_TYPES) {
+    const candidate = current[terrainType];
+    if (!candidate) continue;
+    const existing = merged[terrainType];
+    if (!existing || candidate.elapsedSeconds < existing.elapsedSeconds) merged[terrainType] = candidate;
+  }
+  return merged;
+}
+
 /** localStorageを返す。使えない環境（プライベートブラウズ・アクセス拒否）ではnull */
 function getStorage(): Storage | null {
   try {
@@ -100,10 +116,43 @@ export function loadBestRecords(): BestRecords {
   }
 }
 
+/**
+ * ブラウザへ、保存データの永続化（容量整理による自動削除の対象外）を求める（issue #794）。
+ * 既に永続化されている場合と、求める手段が無い環境では、何もしない。失敗しても例外を投げない。
+ */
+export function requestPersistentStorage(): void {
+  try {
+    const storage = typeof navigator !== "undefined" ? navigator.storage : undefined;
+    if (!storage?.persist) return;
+    const request = () => {
+      storage.persist().catch(() => {
+        // 許可されなくても、記録は従来どおり残る（自動削除の対象になるだけ）
+      });
+    };
+    if (storage.persisted) {
+      storage
+        .persisted()
+        .then((isPersisted) => {
+          if (!isPersisted) request();
+        })
+        .catch(() => {
+          // 確認できなくても、保存自体は済んでいる
+        });
+    } else {
+      request();
+    }
+  } catch {
+    // 永続化を求められなくても、致命的ではない
+  }
+}
+
 /** 記録を保存する。保存できなくても、例外を投げない（記録が残らないだけで、アプリは動く） */
 export function saveBestRecords(records: BestRecords): void {
   try {
-    getStorage()?.setItem(BEST_RECORDS_STORAGE_KEY, serializeBestRecords(records));
+    const storage = getStorage();
+    if (!storage) return;
+    storage.setItem(BEST_RECORDS_STORAGE_KEY, serializeBestRecords(records));
+    requestPersistentStorage();
   } catch {
     // 容量超過・保存の禁止など。記録が残らないだけで、致命的ではない
   }

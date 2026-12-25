@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   BEST_RECORDS_STORAGE_KEY,
   loadBestRecords,
+  mergeBestRecords,
   parseBestRecords,
+  requestPersistentStorage,
   saveBestRecords,
   serializeBestRecords,
   updateBestRecords,
@@ -102,5 +104,56 @@ describe("loadBestRecords・saveBestRecords（localStorage）", () => {
     });
     expect(loadBestRecords()).toEqual({});
     expect(() => saveBestRecords({})).not.toThrow();
+  });
+});
+
+describe("mergeBestRecords（issue #794）", () => {
+  it("路面ごとに速い方を残し、片方にしか無い路面も残す", () => {
+    const saved = { flat: record("flat", 12), jumpRamp: record("jumpRamp", 30) };
+    const current = { flat: record("flat", 13), washboard: record("washboard", 40) };
+    const merged = mergeBestRecords(saved, current);
+    expect(merged.flat?.elapsedSeconds).toBe(12);
+    expect(merged.jumpRamp?.elapsedSeconds).toBe(30);
+    expect(merged.washboard?.elapsedSeconds).toBe(40);
+    expect(mergeBestRecords(current, saved).flat?.elapsedSeconds).toBe(12);
+  });
+
+  it("同じタイムは、先に渡した方（保存済み）を残す", () => {
+    const saved = { flat: record("flat", 12) };
+    expect(mergeBestRecords(saved, { flat: record("flat", 12) }).flat).toBe(saved.flat);
+  });
+});
+
+describe("requestPersistentStorage（issue #794）", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(window.navigator, "storage");
+  });
+
+  function mockStorage(isPersisted: boolean) {
+    const persist = vi.fn().mockResolvedValue(true);
+    Object.defineProperty(window.navigator, "storage", {
+      value: { persisted: vi.fn().mockResolvedValue(isPersisted), persist },
+      configurable: true,
+    });
+    return persist;
+  }
+
+  it("永続化されていなければ、ブラウザへ永続化を求める", async () => {
+    const persist = mockStorage(false);
+    requestPersistentStorage();
+    await vi.waitFor(() => expect(persist).toHaveBeenCalledTimes(1));
+  });
+
+  it("既に永続化されていれば、求め直さない", async () => {
+    const persist = mockStorage(true);
+    requestPersistentStorage();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(persist).not.toHaveBeenCalled();
+  });
+
+  it("求める手段が無い環境でも、例外を投げない", () => {
+    expect(() => requestPersistentStorage()).not.toThrow();
   });
 });
