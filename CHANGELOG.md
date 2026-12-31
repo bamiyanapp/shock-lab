@@ -1,3 +1,10 @@
+## [1.57.1](https://github.com/bamiyanapp/shock-lab/compare/v1.57.0...v1.57.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** update dependency @fontsource/m-plus-rounded-1c to v6 ([fa36dd7](https://github.com/bamiyanapp/shock-lab/commit/fa36dd701d8f58e6f81711ca0a121443fc0eab1a))
+
 # [1.57.0](https://github.com/bamiyanapp/shock-lab/compare/v1.56.2...v1.57.0) (2026-12-25)
 
 
