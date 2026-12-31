@@ -1,6 +1,6 @@
 # CI/CD Pipeline Specification（shock-lab）
 
-共通のCI/CDパイプライン仕様は [dev-standards/docs/ci-cd/cicd-security/cicd-pipeline-specification/README.md](../dev-standards/docs/ci-cd/cicd-security/cicd-pipeline-specification/README.md) を参照する。
+共通のCI/CDパイプライン仕様は、[dev-standardsの仕様](../dev-standards/docs/ci-cd/cicd-security/cicd-pipeline-specification/README.md)を参照する。
 
 共通仕様には、Architecture・各ワークフローの実行内容・リリース運用・自動マージ設定等が書かれている。
 
