@@ -12,7 +12,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@fontsource/m-plus-rounded-1c": "^5.3.1",
+    "@fontsource/m-plus-rounded-1c": "^6.0.0",
     "bootstrap": "^5.3.8",
     "matter-js": "^0.20.0",
     "qrcode.react": "^4.2.0",
