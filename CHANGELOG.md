@@ -1,3 +1,10 @@
+# [1.59.0](https://github.com/bamiyanapp/shock-lab/compare/v1.58.0...v1.59.0) (2027-01-01)
+
+
+### Features
+
+* **ui:** 最高速度の数値をkm/hに統一し、m/sの表示・入力をやめる ([#863](https://github.com/bamiyanapp/shock-lab/issues/863)) ([2156537](https://github.com/bamiyanapp/shock-lab/commit/21565370026c93bda25da614baeb107a7b631d77)), closes [#828](https://github.com/bamiyanapp/shock-lab/issues/828)
+
 # [1.58.0](https://github.com/bamiyanapp/shock-lab/compare/v1.57.3...v1.58.0) (2027-01-01)
 
 
