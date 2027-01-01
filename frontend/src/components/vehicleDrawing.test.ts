@@ -75,7 +75,7 @@ describe("drawVehicle", () => {
   const frontWheel = Matter.Bodies.circle(360, 230, R);
   const rearWheel = Matter.Bodies.circle(260, 240, R);
   Matter.Body.setAngle(chassis, 0.2);
-  const params = { chassis, frontWheel, rearWheel, frontArmPx: 60, rearArmPx: -40, wheelRadiusPx: R, offsetX: 100 };
+  const params = { chassis, frontWheel, rearWheel, frontArmPx: 60, rearArmPx: -40, wheelRadiusPx: R, offsetX: 100, aspectRatio: 55 };
 
   it("車体は重心の位置と傾きで描き、タイヤは各タイヤの物理位置に描く", () => {
     const { ctx, translate, rotate } = createContext();
@@ -98,5 +98,21 @@ describe("drawVehicle", () => {
     drawVehicle(ctx, params);
     const radii = arc.mock.calls.map((call) => call[2] as number);
     expect(radii).toContain(R);
+  });
+
+  it("扁平率が低いほど、ホイールを大きく描く。外径（物理の半径）は、変えない（issue #827）", () => {
+    const radiiFor = (aspectRatio: number) => {
+      const { ctx, arc } = createContext();
+      drawVehicle(ctx, { ...params, aspectRatio });
+      return arc.mock.calls.map((call) => call[2] as number);
+    };
+    const low = radiiFor(25);
+    const high = radiiFor(90);
+    // 外径は、どちらも物理の半径のまま。
+    expect(low).toContain(R);
+    expect(high).toContain(R);
+    // ホイール（外径の次に大きい円）は、扁平率が低いほど大きい。
+    const rim = (radii: number[]) => Math.max(...radii.filter((radius) => radius < R));
+    expect(rim(low)).toBeGreaterThan(rim(high));
   });
 });

@@ -1,5 +1,6 @@
 import type Matter from "matter-js";
 import { computeVehicleLayout } from "./vehicleLayout";
+import { computeRimRatio } from "./tireProportions";
 
 const BODY_COLOR = "#0f766e";
 const BODY_OUTLINE = "#134e4a";
@@ -18,6 +19,8 @@ export interface VehicleDrawParams {
   /** 重心から後軸までの水平距離（負） */
   rearArmPx: number;
   wheelRadiusPx: number;
+  /** タイヤの扁平率(%)。ホイールとゴムの厚みの比率に反映する（外径は変えない。issue #827） */
+  aspectRatio: number;
   offsetX: number;
 }
 
@@ -80,7 +83,7 @@ function drawBody(ctx: CanvasRenderingContext2D, params: VehicleDrawParams) {
   ctx.restore();
 }
 
-function drawWheel(ctx: CanvasRenderingContext2D, wheel: Matter.Body, radiusPx: number, offsetX: number) {
+function drawWheel(ctx: CanvasRenderingContext2D, wheel: Matter.Body, radiusPx: number, rimRatio: number, offsetX: number) {
   ctx.save();
   ctx.translate(wheel.position.x - offsetX, wheel.position.y);
   ctx.rotate(wheel.angle);
@@ -90,16 +93,18 @@ function drawWheel(ctx: CanvasRenderingContext2D, wheel: Matter.Body, radiusPx: 
   ctx.fill();
   ctx.fillStyle = RIM_COLOR;
   ctx.beginPath();
-  ctx.arc(0, 0, radiusPx * 0.62, 0, Math.PI * 2);
+  ctx.arc(0, 0, radiusPx * rimRatio, 0, Math.PI * 2);
   ctx.fill();
   // スポークで、回転が見えるようにする
   ctx.strokeStyle = TIRE_COLOR;
+  // スポークは、ホイールの内側に収める（基準の比率0.62に対して、0.6）。
+  const spokeRatio = rimRatio * (0.6 / 0.62);
   ctx.lineWidth = Math.max(2, radiusPx * 0.12);
   for (let i = 0; i < SPOKE_COUNT; i += 1) {
     const angle = (i / SPOKE_COUNT) * Math.PI * 2;
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.lineTo(Math.cos(angle) * radiusPx * 0.6, Math.sin(angle) * radiusPx * 0.6);
+    ctx.lineTo(Math.cos(angle) * radiusPx * spokeRatio, Math.sin(angle) * radiusPx * spokeRatio);
     ctx.stroke();
   }
   ctx.fillStyle = TIRE_COLOR;
@@ -116,6 +121,7 @@ function drawWheel(ctx: CanvasRenderingContext2D, wheel: Matter.Body, radiusPx: 
  */
 export function drawVehicle(ctx: CanvasRenderingContext2D, params: VehicleDrawParams) {
   drawBody(ctx, params);
-  drawWheel(ctx, params.rearWheel, params.wheelRadiusPx, params.offsetX);
-  drawWheel(ctx, params.frontWheel, params.wheelRadiusPx, params.offsetX);
+  const rimRatio = computeRimRatio(params.aspectRatio);
+  drawWheel(ctx, params.rearWheel, params.wheelRadiusPx, rimRatio, params.offsetX);
+  drawWheel(ctx, params.frontWheel, params.wheelRadiusPx, rimRatio, params.offsetX);
 }
