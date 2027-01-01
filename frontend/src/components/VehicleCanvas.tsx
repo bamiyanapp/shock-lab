@@ -118,6 +118,7 @@ export function VehicleCanvas() {
         frontArmPx: session.suspensions.front.armPx,
         rearArmPx: session.suspensions.rear.armPx,
         wheelRadiusPx: session.wheelRadiusPx,
+        aspectRatio: vehicle.tire.aspectRatio,
         offsetX,
       });
       context.restore();
