@@ -1,3 +1,10 @@
+# [1.60.0](https://github.com/bamiyanapp/shock-lab/compare/v1.59.0...v1.60.0) (2027-01-01)
+
+
+### Features
+
+* **canvas:** 扁平率を、ホイールとゴムの厚みの比率で、タイヤの絵に表す ([#865](https://github.com/bamiyanapp/shock-lab/issues/865)) ([43f9aaa](https://github.com/bamiyanapp/shock-lab/commit/43f9aaa0a2cd66d8ff11a4859797a052ef39323c)), closes [#827](https://github.com/bamiyanapp/shock-lab/issues/827)
+
 # [1.59.0](https://github.com/bamiyanapp/shock-lab/compare/v1.58.0...v1.59.0) (2027-01-01)
 
 
