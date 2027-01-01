@@ -73,4 +73,11 @@ describe("createVehicleBodies", () => {
     const stiff = create(body(), { diameter: 0.6, stiffness: 400000, aspectRatio: 55 });
     expect(stiff.frontWheel.restitution).toBeGreaterThan(soft.frontWheel.restitution);
   });
+
+  it("ばね定数に対して車重が重すぎても、車体は、地面の下へ出ない（底付きで止まる。issue #826）", () => {
+    const groundY = 300;
+    const heavyBody = body({ weightKg: 10000 });
+    const bodies = createVehicleBodies(heavyBody, tire, { ...suspension, springConstant: 5000 }, 200, groundY);
+    expect(bodies.chassis.bounds.max.y).toBeLessThan(groundY);
+  });
 });

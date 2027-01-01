@@ -1,4 +1,4 @@
-import { computeEffectiveSuspension } from "./tireModel";
+import { computeEffectiveSuspension, tireSpringConstant } from "./tireModel";
 import { describe, expect, it } from "vitest";
 import {
   FREE_LENGTH_BASE_M,
@@ -84,6 +84,35 @@ describe("computeStaticState（issue #557）", () => {
     const stiffless = { springConstant: 10000 };
     expect(computeStaticState(withSuspension({ ...stiffless, strokeLength: 0.25 })).isBottomedOutAtStart).toBe(true);
     expect(computeStaticState(withSuspension({ ...stiffless, strokeLength: 0.5 })).isBottomedOutAtStart).toBe(false);
+  });
+});
+
+describe("computeStaticState: 底付き（issue #826）", () => {
+  const heavySoft = withSuspension({ springConstant: 5000 });
+  const heavy = { ...heavySoft, body: { ...heavySoft.body, weightKg: 10000 } };
+
+  it("ばね定数に対して車重が重すぎると、サスペンションは、ストロークの限界で止まり、たわみは、それ以上、増えない", () => {
+    const state = computeStaticState(heavy);
+    const effective = computeEffectiveSuspension(heavy.suspension, heavy.tire);
+    // たわみ = ストローク（サスペンション）+ 荷重をタイヤのバネだけで受けるぶん（タイヤ）。
+    const tireSpring = tireSpringConstant(heavy.tire);
+    const load = (front: number) => (9840 * front * 9.8) / (2 * tireSpring);
+    expect(state.sagFrontM).toBeCloseTo(heavy.suspension.strokeLength + load(heavy.body.frontWeightRatio), 6);
+    expect(state.isBottomedOutAtStart).toBe(true);
+    expect(effective.suspensionShare).toBeGreaterThan(0);
+  });
+
+  it("どれだけ重くても、車高（取り付け点からタイヤ中心まで）は、正の値のまま。地面の下へ出ない", () => {
+    const state = computeStaticState(heavy);
+    expect(state.heightFrontM).toBeGreaterThan(0);
+    expect(state.heightRearM).toBeGreaterThan(0);
+    expect(state.rideHeightM).toBeGreaterThan(0);
+  });
+
+  it("底付きにならない設定では、今までと同じ（直列のバネで求めた、たわみ）", () => {
+    const state = computeStaticState(SEDAN);
+    const effective = computeEffectiveSuspension(SEDAN.suspension, SEDAN.tire);
+    expect(state.sagFrontM).toBeCloseTo((1040 * 0.55 * 9.8) / (2 * effective.springConstant), 10);
   });
 });
 
