@@ -1,3 +1,4 @@
+import { computeDamperRange } from "../physics/dampingRange";
 import { FREE_LENGTH_BASE_M, computeStaticState } from "../physics/vehicleGeometry";
 import type { DriveType, TerrainType, TestConditions, VehicleConfig } from "../types/vehicle";
 
@@ -78,7 +79,18 @@ export function sanitizeVehicleConfig(input: unknown, fallback: VehicleConfig): 
     ]),
     tire: sanitizeGroup(source.tire, fallback.tire, ["diameter", "stiffness", "aspectRatio"]),
   };
-  return convertLegacyRideHeight(config, asRecord(source.suspension));
+  return clampDamperToDampingRatio(convertLegacyRideHeight(config, asRecord(source.suspension)));
+}
+
+/**
+ * 減衰係数を、減衰比ζが1〜3になる範囲へ丸める（issue #829）。範囲は、ばね定数・車重・タイヤから決まるため、
+ * それらを変えた後や、古い共有URL・保存した記録を読んだ後も、現実的でない減衰比（ほぼ0や、ほぼ動かない固さ）を防ぐ。
+ */
+function clampDamperToDampingRatio(config: VehicleConfig): VehicleConfig {
+  const { min, max } = computeDamperRange(config, PARAMETER_RANGES.damperCoefficient);
+  const damperCoefficient = Math.min(max, Math.max(min, config.suspension.damperCoefficient));
+  if (damperCoefficient === config.suspension.damperCoefficient) return config;
+  return { ...config, suspension: { ...config.suspension, damperCoefficient } };
 }
 
 /**

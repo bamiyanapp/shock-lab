@@ -1,5 +1,6 @@
 import { useSimulationStore } from "../store/simulationStore";
 import { computeSuspensionTheory } from "../physics/suspensionTheory";
+import { computeDamperRange } from "../physics/dampingRange";
 import { computeEffectiveSuspension } from "../physics/tireModel";
 import { computeStaticState } from "../physics/vehicleGeometry";
 import { PARAMETER_RANGES } from "../store/parameterRanges";
@@ -15,6 +16,8 @@ export function SuspensionPanel() {
   const vehicle = useSimulationStore((state) => state.vehicle);
   const setVehicle = useSimulationStore((state) => state.setVehicle);
   const staticState = computeStaticState(vehicle);
+  // ダンパー減衰の範囲は、減衰比ζが1〜3になる値に、自動で合わせる（issue #829）。
+  const damperRange = computeDamperRange(vehicle, PARAMETER_RANGES.damperCoefficient);
   // 理論値は、タイヤを直列にしたバネ・ダンパーで求める（実際のシミュレーションと同じ。issue #636）。
   const effective = computeEffectiveSuspension(vehicle.suspension, vehicle.tire);
   const { naturalFrequencyHz, dampingRatio } = computeSuspensionTheory(
@@ -32,6 +35,9 @@ export function SuspensionPanel() {
       <p className="text-body-secondary small">
         ζが1未満: 揺れが残りやすい（ふわふわ）／1超: 動きが硬い（ガチガチ）
       </p>
+      <p className="text-body-secondary small" data-testid="damper-range-note">
+        ダンパー減衰の範囲は、ζが1〜3になる値に、自動で合わせます（バネ定数・車重・タイヤを変えると、変わります）。
+      </p>
       <SliderRow
         label="バネ定数"
         unit="kN/m"
@@ -48,8 +54,8 @@ export function SuspensionPanel() {
         label="ダンパー減衰"
         unit="kN・s/m"
         displayScale={0.001}
-        min={PARAMETER_RANGES.damperCoefficient.min}
-        max={PARAMETER_RANGES.damperCoefficient.max}
+        min={damperRange.min}
+        max={damperRange.max}
         step={PARAMETER_RANGES.damperCoefficient.step}
         value={vehicle.suspension.damperCoefficient}
         onChange={(damperCoefficient) =>

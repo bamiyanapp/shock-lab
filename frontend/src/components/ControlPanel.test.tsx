@@ -130,9 +130,12 @@ describe("ControlPanel", () => {
     expect(springSlider).toHaveAttribute("aria-valuetext", "50 kN/m");
 
     const damperSlider = screen.getByRole("slider", { name: /ダンパー減衰/ });
-    fireEvent.change(damperSlider, { target: { value: "2500" } });
-    expect(useSimulationStore.getState().vehicle.suspension.damperCoefficient).toBe(2500);
-    expect(damperSlider).toHaveAttribute("aria-valuetext", "2.5 kN・s/m");
+    // ばね定数を50kN/mにしたため、範囲（ζが1〜3）も動いている。範囲の内側の値を、入れる。
+    const { min, max } = { min: Number(damperSlider.getAttribute("min")), max: Number(damperSlider.getAttribute("max")) };
+    expect(max).toBeGreaterThan(min);
+    fireEvent.change(damperSlider, { target: { value: String(min + 3000) } });
+    expect(useSimulationStore.getState().vehicle.suspension.damperCoefficient).toBe(min + 3000);
+    expect(damperSlider).toHaveAttribute("aria-valuetext", `${(min + 3000) / 1000} kN・s/m`);
 
     const mountHeightSlider = screen.getByRole("slider", { name: /バネ取り付け位置/ });
     fireEvent.change(mountHeightSlider, { target: { value: "0.35" } });

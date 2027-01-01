@@ -16,7 +16,9 @@ describe("useSimulationStore", () => {
     const after = useSimulationStore.getState().vehicle;
     expect(after.body.weightKg).toBe(2000);
     expect(after.body.wheelbase).toBe(before.body.wheelbase);
-    expect(after.suspension).toEqual(before.suspension);
+    // 車重を変えると、ダンパー減衰の範囲（減衰比ζが1〜3）が動く。減衰係数以外は、そのまま（issue #829）。
+    expect({ ...after.suspension, damperCoefficient: 0 }).toEqual({ ...before.suspension, damperCoefficient: 0 });
+    expect(after.suspension.damperCoefficient).toBeGreaterThanOrEqual(before.suspension.damperCoefficient);
   });
 
   it("appends history samples and caps them at 3000 entries (10Hz x 5 minutes)", () => {
