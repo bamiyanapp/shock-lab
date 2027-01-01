@@ -4,8 +4,11 @@ import { PARAMETER_RANGES, TERRAIN_TYPES } from "../store/parameterRanges";
 import { TERRAIN_LABELS } from "./terrainLabels";
 import { SliderRow } from "./SliderRow";
 import { TerrainIcon } from "./TerrainIcon";
+import { kmhToMs, msToKmh } from "../physics/units";
 
-const KMH_PER_MS = 3.6;
+// 最高速度のスライダーは、km/hで選ぶ（issue #828）。内部の範囲（m/s）と同じ速さの、整数のkm/h。
+const SPEED_KMH_MIN = Math.ceil(msToKmh(PARAMETER_RANGES.speed.min));
+const SPEED_KMH_MAX = Math.floor(msToKmh(PARAMETER_RANGES.speed.max));
 
 // 路面（アイコンつきのラジオボタン。issue #539）と試験速度の選択（issue #445）。変更すると走行は未開始に戻る（ストアが担う）。
 export function TestConditionsPanel() {
@@ -42,14 +45,13 @@ export function TestConditionsPanel() {
       </fieldset>
       <SliderRow
         label="最高速度"
-        unit="m/s"
-        min={PARAMETER_RANGES.speed.min}
-        max={PARAMETER_RANGES.speed.max}
-        step={PARAMETER_RANGES.speed.step}
-        value={testConditions.speed}
-        onChange={(speed) => setTestConditions({ speed })}
+        unit="km/h"
+        min={SPEED_KMH_MIN}
+        max={SPEED_KMH_MAX}
+        step={1}
+        value={Math.round(msToKmh(testConditions.speed))}
+        onChange={(kmh) => setTestConditions({ speed: kmhToMs(kmh) })}
       />
-      <p className="text-body-secondary small">{(testConditions.speed * KMH_PER_MS).toFixed(0)} km/h</p>
     </div>
   );
 }

@@ -54,14 +54,31 @@ describe("TestConditionsPanel（issue #445）", () => {
     for (const icon of icons) expect(icon).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("速度スライダーを動かすとストアのspeedが変わり、km/h換算を表示する", () => {
+  it("最高速度はkm/hで選ぶ。動かすと、ストアのspeed（m/s）が換算されて変わる（issue #828）", () => {
     render(<TestConditionsPanel />);
     expect(screen.getByText("36 km/h")).toBeInTheDocument();
 
     const speedSlider = screen.getByRole("slider", { name: /最高速度/ });
-    fireEvent.change(speedSlider, { target: { value: "20" } });
+    fireEvent.change(speedSlider, { target: { value: "72" } });
 
     expect(useSimulationStore.getState().testConditions.speed).toBe(20);
     expect(screen.getByText("72 km/h")).toBeInTheDocument();
+  });
+
+  it("最高速度の範囲は、内部の範囲（5〜30m/s）と同じ速さ（18〜108km/h）で、画面にm/sは出ない（issue #828）", () => {
+    const { container } = render(<TestConditionsPanel />);
+    const speedSlider = screen.getByRole("slider", { name: /最高速度/ });
+
+    expect(speedSlider).toHaveAttribute("min", "18");
+    expect(speedSlider).toHaveAttribute("max", "108");
+    expect(speedSlider).toHaveAttribute("step", "1");
+    expect(container.textContent).not.toMatch(/m\/s/);
+  });
+
+  it("m/sの整数で保存された速さ（既存の共有URL・記録）も、同じ速さのkm/hで表示する（issue #828）", () => {
+    useSimulationStore.getState().setTestConditions({ speed: 25 });
+    render(<TestConditionsPanel />);
+
+    expect(screen.getByRole("slider", { name: /最高速度/ })).toHaveAttribute("aria-valuetext", "90 km/h");
   });
 });
