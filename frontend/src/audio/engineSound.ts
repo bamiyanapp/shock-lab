@@ -38,6 +38,8 @@ interface EngineGraph {
 
 let audioContext: AudioContext | null = null;
 let graph: EngineGraph | null = null;
+/** 再開を拒否された（操作の外で、止まったまま戻らない）コンテキストか */
+let resumeRejected = false;
 
 function getAudioContextConstructor(): typeof AudioContext | undefined {
   if (typeof window === "undefined") return undefined;
@@ -56,7 +58,61 @@ function targetGain(): number {
  */
 function resumeIfNotRunning(context: AudioContext) {
   if (context.state === "running") return;
-  context.resume().catch(() => {});
+  context.resume().catch(() => {
+    // ユーザー操作の外では、再開を拒否される。拒否されたコンテキストは、止まったまま戻らないことがある。
+    // 次の開始（ユーザー操作の中）で、捨てて作り直すため、覚えておく（issue #830）。
+    if (audioContext === context) resumeRejected = true;
+  });
+}
+
+/** 止まったままで戻らないコンテキストを閉じて、捨てる。次の開始で、新しく作り直す */
+function discardAudioContext() {
+  const stale = audioContext;
+  audioContext = null;
+  resumeRejected = false;
+  try {
+    stale?.close?.().catch(() => {});
+  } catch {
+    // 閉じられなくても、捨てれば足りる
+  }
+}
+
+/**
+ * AudioContextを使える状態にする（作る・止まっていれば再開する）。同期処理の中で呼ぶ。
+ * 戻り値は、使えるコンテキスト。Web Audio非対応なら、undefined。
+ */
+function prepareAudioContext(): AudioContext | undefined {
+  const AudioContextConstructor = getAudioContextConstructor();
+  if (!AudioContextConstructor) return undefined;
+  if (audioContext?.state === "closed") {
+    // closedは再開できない。古いノードごと捨てて作り直す。
+    stopEngineSound();
+    audioContext = null;
+  }
+  if (audioContext && audioContext.state !== "running" && resumeRejected) {
+    // 前に再開を拒否されて、止まったままのコンテキストは、戻らない。作り直す。
+    stopEngineSound();
+    discardAudioContext();
+  }
+  if (!audioContext) {
+    audioContext = new AudioContextConstructor();
+  }
+  resumeIfNotRunning(audioContext);
+  return audioContext;
+}
+
+/**
+ * ユーザー操作のイベント内（ボタン押下等）から呼び、エンジン音のAudioContextを再開できる状態にする。
+ * エンジン音の開始は、React描画後のeffectで行うため、操作の外になり得る。iOS Safariは、走行の終わりの
+ * 効果音（audio要素）の再生後に、コンテキストを止める（interrupted）ことがあり、操作の外からは
+ * 再開できない。そのため、押した操作の中で、先に再開しておく（issue #830）。
+ */
+export function unlockEngineSound() {
+  try {
+    prepareAudioContext();
+  } catch {
+    // Web Audio APIが使えない環境でも、シミュレーションは無音のまま続ける。
+  }
 }
 
 /** ホワイトノイズの、1秒ぶんのループ用バッファ */
@@ -127,23 +183,13 @@ function applyParams(target: EngineGraph, params: EngineSoundParams, now: number
 
 /** ユーザー操作イベント内（開始ボタン押下等）から呼ぶこと。AudioContextの生成・resumeにはユーザー操作の文脈が必要。 */
 export function startEngineSound(profile: EngineSoundProfile = DEFAULT_PROFILE) {
-  const AudioContextConstructor = getAudioContextConstructor();
-  if (!AudioContextConstructor) return; // Web Audio API非対応環境では何もしない
-
   try {
-    if (audioContext?.state === "closed") {
-      // closedは再開できない。古いノードごと捨てて作り直す。
-      stopEngineSound();
-      audioContext = null;
-    }
-    if (!audioContext) {
-      audioContext = new AudioContextConstructor();
-    }
-    resumeIfNotRunning(audioContext);
+    const context = prepareAudioContext();
+    if (!context) return; // Web Audio API非対応環境では何もしない
     if (graph) return; // 既に再生中
 
-    const built = buildGraph(audioContext, profile);
-    applyParams(built, computeEngineSoundParams(0, profile), audioContext.currentTime, true);
+    const built = buildGraph(context, profile);
+    applyParams(built, computeEngineSoundParams(0, profile), context.currentTime, true);
     built.oscillators.forEach((oscillator) => oscillator.start());
     built.noiseSource.start();
     graph = built;

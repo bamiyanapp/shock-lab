@@ -1,3 +1,4 @@
+import { unlockEngineSound } from "../audio/engineSound";
 import { useSimulationStore } from "../store/simulationStore";
 import type { ResultRank } from "../physics/resultRank";
 import type { RetireReason } from "../store/simulationStore";
@@ -20,6 +21,11 @@ const RETIRE_LABELS: Record<RetireReason, string> = {
 export function ResultScreen() {
   const result = useSimulationStore((state) => state.result);
   const restartRun = useSimulationStore((state) => state.restartRun);
+  // 押した操作の中で、エンジン音を再開できる状態にする（iOS Safariは、操作の外からは再開できない。issue #830）。
+  const handleRestart = () => {
+    unlockEngineSound();
+    restartRun();
+  };
   const terrainType = useSimulationStore((state) => state.testConditions.terrainType);
   const bestRecord = useSimulationStore((state) => state.bestRecords[terrainType]);
   const isNewBestRecord = useSimulationStore((state) => state.isNewBestRecord);
@@ -60,7 +66,7 @@ export function ResultScreen() {
             </>
           )}
         </ul>
-        <button type="button" className="btn btn-primary" onClick={restartRun}>
+        <button type="button" className="btn btn-primary" onClick={handleRestart}>
           もう一度
         </button>
       </div>
