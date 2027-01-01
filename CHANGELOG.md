@@ -1,3 +1,10 @@
+## [1.57.3](https://github.com/bamiyanapp/shock-lab/compare/v1.57.2...v1.57.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* **audio:** 走行を繰り返すとエンジン音が聞こえなくなる不具合を修正 ([#857](https://github.com/bamiyanapp/shock-lab/issues/857)) ([593012e](https://github.com/bamiyanapp/shock-lab/commit/593012e545d1803a799ef17b0a2d3377e4ea5391)), closes [#830](https://github.com/bamiyanapp/shock-lab/issues/830) [#514](https://github.com/bamiyanapp/shock-lab/issues/514)
+
 ## [1.57.2](https://github.com/bamiyanapp/shock-lab/compare/v1.57.1...v1.57.2) (2027-01-01)
 
 
