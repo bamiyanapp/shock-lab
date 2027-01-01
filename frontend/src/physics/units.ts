@@ -32,3 +32,9 @@ export function normalizeAngleRad(angle: number): number {
   // 範囲を(-π, π]にそろえる（-πはπとして扱う）
   return wrapped === -Math.PI ? Math.PI : wrapped;
 }
+/** 1m/sあたりのkm/h。画面の速度は、km/hで表す（内部・共有URL・保存した記録は、m/sのまま。issue #828） */
+export const KMH_PER_MS = 3.6;
+/** m/sをkm/hへ換算する */
+export const msToKmh = (metersPerSecond: number): number => metersPerSecond * KMH_PER_MS;
+/** km/hをm/sへ換算する。浮動小数点の誤差（36/3.6が10.000000000000002になる等）を、内部の値に残さない */
+export const kmhToMs = (kmh: number): number => Number((kmh / KMH_PER_MS).toFixed(6));

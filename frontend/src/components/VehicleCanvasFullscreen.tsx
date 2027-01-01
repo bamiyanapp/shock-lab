@@ -1,4 +1,5 @@
 import { useSimulationStore } from "../store/simulationStore";
+import { msToKmh } from "../physics/units";
 import { MuteToggle } from "./MuteToggle";
 import { SlowMotionToggle } from "./SlowMotionToggle";
 
@@ -11,7 +12,6 @@ const HUD_TEXT_STYLE = {
   lineHeight: 1.4,
   pointerEvents: "none",
 } as const;
-const KMH_PER_MS = 3.6;
 // 縦持ちでは回転したcanvasのレイアウト上の箱がHUDの位置に重なり、後から描画されるcanvasが
 // タップを奪うため、HUDをcanvasより前面に置く（モバイルE2Eで検出）。
 const HUD_Z_INDEX = 1;
@@ -43,7 +43,7 @@ export function FullscreenHud({ onPause, showControls = true }: { onPause: () =>
     <>
       <div style={{ position: "absolute", top: 0, left: 0, margin: 8, zIndex: HUD_Z_INDEX, ...HUD_TEXT_STYLE }}>
         <div>タイム: {elapsedSec.toFixed(1)} 秒</div>
-        <div>速度: {(metrics.speed * KMH_PER_MS).toFixed(0)} km/h</div>
+        <div>速度: {msToKmh(metrics.speed).toFixed(0)} km/h</div>
         <div>上下G: {metrics.verticalG.toFixed(2)} G</div>
         <div>底付き: {metrics.bottomOutCount} 回</div>
       </div>

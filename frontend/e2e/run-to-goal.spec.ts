@@ -44,6 +44,6 @@ test('ゴールすると最速記録が残り、再読み込み後も「この�
   // 「この設定で走る」で、記録した路面と最高速度が復元される。
   await dialog.getByRole('button', { name: '平坦路の記録の設定で走る' }).click()
   await expect(dialog).toBeHidden()
-  await expect(page.getByRole('slider', { name: /最高速度/ })).toHaveValue('30')
+  await expect(page.getByRole('slider', { name: /最高速度/ })).toHaveValue('108')
   await expect(page.getByRole('radio', { name: /平坦路/ })).toBeChecked()
 })
