@@ -57,6 +57,7 @@ class FakeAudioContext {
   sampleRate = 8000;
   destination = {};
   resume = vi.fn().mockResolvedValue(undefined);
+  close = vi.fn().mockResolvedValue(undefined);
   createOscillator = vi.fn(() => new FakeOscillatorNode());
   createGain = vi.fn(() => new FakeGainNode());
   createBiquadFilter = vi.fn(() => new FakeBiquadFilterNode());
@@ -87,9 +88,10 @@ describe("engineSound", () => {
   it("Web Audio API非対応環境（AudioContext未定義）でも例外を投げず無音のまま動作する", async () => {
     // @ts-expect-error 非対応環境を模すため意図的にundefinedを代入する
     window.AudioContext = undefined;
-    const { startEngineSound, setEngineSoundSpeed, stopEngineSound, applyEngineSoundMuted } = await loadModules();
+    const { startEngineSound, setEngineSoundSpeed, stopEngineSound, applyEngineSoundMuted, unlockEngineSound } = await loadModules();
 
     expect(() => {
+      unlockEngineSound();
       startEngineSound();
       setEngineSoundSpeed(10);
       applyEngineSoundMuted();
@@ -330,5 +332,55 @@ describe("engineSound", () => {
     document.dispatchEvent(new Event("visibilitychange"));
 
     expect(context.resume).toHaveBeenCalledTimes(1);
+  });
+
+  describe("繰り返し走行で音が戻らなくなる不具合（issue #830）", () => {
+    it("unlockEngineSoundは、ユーザー操作の中で、コンテキストを作って再開する。ノードは、まだ作らない", async () => {
+      window.AudioContext = FakeAudioContext as unknown as typeof AudioContext;
+      const { unlockEngineSound } = await loadModules();
+
+      unlockEngineSound();
+      const context = FakeAudioContext.instances.at(-1)!;
+
+      expect(context.createOscillator).not.toHaveBeenCalled();
+      expect(context.resume).not.toHaveBeenCalled(); // runningなら、再開は呼ばない
+    });
+
+    it("unlockEngineSoundは、止まっている（interrupted）コンテキストを、その場で再開する", async () => {
+      window.AudioContext = FakeAudioContext as unknown as typeof AudioContext;
+      const { startEngineSound, stopEngineSound, unlockEngineSound } = await loadModules();
+      startEngineSound();
+      const context = FakeAudioContext.instances.at(-1)!;
+      stopEngineSound();
+      context.state = "interrupted";
+      context.resume.mockClear();
+
+      unlockEngineSound();
+
+      expect(context.resume).toHaveBeenCalledTimes(1);
+    });
+
+    it("再開に失敗して止まったままのコンテキストは、次の開始で捨てて、新しく作り直す", async () => {
+      window.AudioContext = FakeAudioContext as unknown as typeof AudioContext;
+      const { startEngineSound, stopEngineSound } = await loadModules();
+      startEngineSound();
+      const first = FakeAudioContext.instances.at(-1)!;
+      stopEngineSound();
+      first.state = "interrupted";
+      first.resume.mockRejectedValue(new Error("not allowed"));
+
+      // 再開を試みて失敗する（1回目）。失敗を覚える。
+      startEngineSound();
+      await Promise.resolve();
+      await Promise.resolve();
+      stopEngineSound();
+      // 次の開始で、止まったままのコンテキストを、作り直す
+      startEngineSound();
+
+      const second = FakeAudioContext.instances.at(-1)!;
+      expect(second).not.toBe(first);
+      expect(first.close).toHaveBeenCalled();
+      expect(second.createOscillator).toHaveBeenCalledTimes(3);
+    });
   });
 });
