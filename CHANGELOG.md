@@ -1,3 +1,10 @@
+# [1.58.0](https://github.com/bamiyanapp/shock-lab/compare/v1.57.3...v1.58.0) (2027-01-01)
+
+
+### Features
+
+* **params:** ダンパー減衰の範囲を、減衰比ζが1〜3になる値へ自動で合わせる ([#861](https://github.com/bamiyanapp/shock-lab/issues/861)) ([aeff25d](https://github.com/bamiyanapp/shock-lab/commit/aeff25d5db7a8e36c8286f908dfbc874b6bd4369)), closes [#829](https://github.com/bamiyanapp/shock-lab/issues/829)
+
 ## [1.57.3](https://github.com/bamiyanapp/shock-lab/compare/v1.57.2...v1.57.3) (2027-01-01)
 
 
