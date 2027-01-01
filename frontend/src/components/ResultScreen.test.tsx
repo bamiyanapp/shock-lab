@@ -1,8 +1,14 @@
-import { describe, expect, it, beforeEach } from "vitest";
+import { describe, expect, it, beforeEach, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ResultScreen } from "./ResultScreen";
 import { useSimulationStore } from "../store/simulationStore";
+import { unlockEngineSound } from "../audio/engineSound";
+
+vi.mock("../audio/engineSound", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../audio/engineSound")>()),
+  unlockEngineSound: vi.fn(),
+}));
 
 import type { SimulationResult } from "../store/simulationStore";
 
@@ -91,5 +97,15 @@ describe("ResultScreen", () => {
     finishWith(goalResult({ outcome: "retire", rank: null, retireReason: "stuck" }));
     render(<ResultScreen />);
     expect(screen.queryByText("最速記録を更新")).not.toBeInTheDocument();
+  });
+
+  it("「もう一度」を押した操作の中で、エンジン音を、再開できる状態にする（issue #830）", async () => {
+    finishWith(goalResult());
+    render(<ResultScreen />);
+
+    await userEvent.click(screen.getByRole("button", { name: "もう一度" }));
+
+    expect(unlockEngineSound).toHaveBeenCalled();
+    expect(useSimulationStore.getState().phase).toBe("running");
   });
 });

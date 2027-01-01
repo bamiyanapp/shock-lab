@@ -1,6 +1,7 @@
 import { useSimulationStore } from "../store/simulationStore";
 import { clickSound, unlockNonInteractiveSoundEffects } from "../audio/soundEffects";
 import { computeStaticState } from "../physics/vehicleGeometry";
+import { unlockEngineSound } from "../audio/engineSound";
 import { MuteToggle } from "./MuteToggle";
 import { SlowMotionToggle } from "./SlowMotionToggle";
 import { ResultViewer } from "./ResultViewer";
@@ -11,6 +12,8 @@ import { RecordsViewer } from "./RecordsViewer";
 function playClickSound() {
   clickSound.play();
   unlockNonInteractiveSoundEffects();
+  // 操作のたびに、エンジン音を再開できる状態にする（効果音の後に、止まることがある。issue #830）。
+  unlockEngineSound();
 }
 
 export function SimulationControls() {
