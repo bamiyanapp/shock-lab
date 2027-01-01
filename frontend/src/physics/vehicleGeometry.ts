@@ -1,5 +1,5 @@
 import { BOTTOM_OUT_ENTER_RATIO } from "./metrics";
-import { computeEffectiveSuspension } from "./tireModel";
+import { tireSpringConstant } from "./tireModel";
 import { GRAVITY_MS2, PIXELS_PER_METER, UNSPRUNG_MASS_KG } from "./units";
 import type { VehicleBodyParams, VehicleConfig } from "../types/vehicle";
 
@@ -44,23 +44,44 @@ export interface StaticState {
   isBottomedOutAtStart: boolean;
 }
 
+/** サスペンション（バネ）だけのたわみ(m)。荷重 ÷ (2 × バネ定数)。ストロークの上限は、掛けていない */
+function suspensionSagM(loadN: number, springConstant: number): number {
+  return loadN / (WHEELS_PER_AXLE * springConstant);
+}
+
+/**
+ * 1軸の、静止時の全体のたわみ(m)。サスペンションのたわみは、ストロークの限界（底付き）で止まる。
+ * 荷重がバネで受けきれないぶんは、タイヤだけが受け、その縮みは、荷重 ÷ (2 × タイヤのバネ定数) になる。
+ * 底付きにならない範囲では、直列のバネで求めたたわみと同じになる。限界を掛けないと、重すぎる車の
+ * 車体が、地面の下に置かれる（issue #826）。
+ */
+function computeAxleSagM(loadN: number, suspension: VehicleConfig["suspension"], tire: VehicleConfig["tire"]): number {
+  const suspensionM = Math.min(suspensionSagM(loadN, suspension.springConstant), suspension.strokeLength);
+  const tireM = loadN / (WHEELS_PER_AXLE * tireSpringConstant(tire));
+  return suspensionM + tireM;
+}
+
 /**
  * 静止状態（走り出す前）の、バネのたわみと実際の車高を求める純粋関数（issue #557）。
- * たわみ = ばね上質量（その軸が支える分）× 重力 ÷ (2 × 直列のバネ定数)。実際の車高 = 自由長 − たわみ。
+ * たわみ = サスペンションのたわみ（ストロークの限界で止まる）+ タイヤのたわみ。底付きにならなければ、
+ * ばね上質量（その軸が支える分）× 重力 ÷ (2 × 直列のバネ定数) と同じ。実際の車高 = 自由長 − たわみ。
  * たわみがストロークの98%以上（底付きの入口と同じ割合）になる軸があれば、初めから底付きになる。
  */
 export function computeStaticState(vehicle: VehicleConfig): StaticState {
   const { body, suspension, tire } = vehicle;
   const sprungMassKg = getSprungMassKg(body.weightKg);
-  // タイヤとサスペンションを直列にしたバネで、全体のたわみを求める。ストロークになるのは、その一部（issue #636）。
-  const effective = computeEffectiveSuspension(suspension, tire);
-  const springN = WHEELS_PER_AXLE * effective.springConstant;
   const freeLengthM = computeFreeLengthM(suspension.mountHeight, suspension.strokeLength);
-  const sagFrontM = (sprungMassKg * body.frontWeightRatio * GRAVITY_MS2) / springN;
-  const sagRearM = (sprungMassKg * (1 - body.frontWeightRatio) * GRAVITY_MS2) / springN;
+  const frontLoadN = sprungMassKg * body.frontWeightRatio * GRAVITY_MS2;
+  const rearLoadN = sprungMassKg * (1 - body.frontWeightRatio) * GRAVITY_MS2;
+  const sagFrontM = computeAxleSagM(frontLoadN, suspension, tire);
+  const sagRearM = computeAxleSagM(rearLoadN, suspension, tire);
   const heightFrontM = freeLengthM - sagFrontM;
   const heightRearM = freeLengthM - sagRearM;
-  const maxSagM = Math.max(sagFrontM, sagRearM);
+  // 初めから底付きかは、サスペンションだけのたわみ（タイヤのたわみを除く）で判定する。
+  const maxSuspensionSagM = Math.max(
+    suspensionSagM(frontLoadN, suspension.springConstant),
+    suspensionSagM(rearLoadN, suspension.springConstant)
+  );
   return {
     freeLengthM,
     sagFrontM,
@@ -68,7 +89,7 @@ export function computeStaticState(vehicle: VehicleConfig): StaticState {
     heightFrontM,
     heightRearM,
     rideHeightM: (heightFrontM + heightRearM) / 2,
-    isBottomedOutAtStart: maxSagM * effective.suspensionShare >= suspension.strokeLength * BOTTOM_OUT_ENTER_RATIO,
+    isBottomedOutAtStart: maxSuspensionSagM >= suspension.strokeLength * BOTTOM_OUT_ENTER_RATIO,
   };
 }
 
