@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { computeDamperRange } from "../physics/dampingRange";
 import { PARAMETER_RANGES, sanitizeTestConditions, sanitizeVehicleConfig } from "./parameterRanges";
 import { DEFAULT_TEST_CONDITIONS, DEFAULT_VEHICLE } from "./simulationStore";
 import { VEHICLE_PRESETS } from "./vehiclePresets";
@@ -62,12 +63,26 @@ describe("sanitizeVehicleConfig", () => {
 
   it("ダンパー減衰の範囲は、100〜200000 N·s/m（最大200kN·s/m。issue #595・#639・#663）", () => {
     expect(PARAMETER_RANGES.damperCoefficient).toEqual({ min: 100, max: 200000, step: 1000 });
+    // 重く・硬い車は、減衰比ζが3になる減衰係数が大きい。全体の上限（200kN·s/m）は、その外側の安全網。
+    const heavyStiff = { ...DEFAULT_VEHICLE, body: { ...DEFAULT_VEHICLE.body, weightKg: 10000 }, suspension: { ...DEFAULT_VEHICLE.suspension, springConstant: 100000 } };
     const read = (damperCoefficient: number) =>
-      sanitizeVehicleConfig({ suspension: { damperCoefficient } }, DEFAULT_VEHICLE).suspension.damperCoefficient;
-    expect(read(200000)).toBe(200000);
-    expect(read(150000)).toBe(150000);
-    expect(read(1e9)).toBe(200000);
-    expect(read(1)).toBe(100);
+      sanitizeVehicleConfig({ ...heavyStiff, suspension: { ...heavyStiff.suspension, damperCoefficient } }, DEFAULT_VEHICLE).suspension.damperCoefficient;
+    expect(read(1e9)).toBeLessThanOrEqual(200000);
+    expect(read(1)).toBeGreaterThanOrEqual(100);
+  });
+
+  it("減衰係数は、減衰比ζが1〜3になる範囲へ丸める。ばね定数・車重を変えても、範囲は追従する（issue #829）", () => {
+    const { min, max } = computeDamperRange(DEFAULT_VEHICLE, PARAMETER_RANGES.damperCoefficient);
+    const read = (vehicle: unknown) => sanitizeVehicleConfig(vehicle, DEFAULT_VEHICLE).suspension.damperCoefficient;
+    const withDamper = (damperCoefficient: number) => ({ suspension: { damperCoefficient } });
+    expect(read(withDamper(min - 1000))).toBe(min);
+    expect(read(withDamper(max + 1000))).toBe(max);
+    expect(read(withDamper(min + 1000))).toBe(min + 1000);
+    // 古い共有URL・記録の、ζが1未満の減衰係数（旧セダンの3000）は、範囲内へ丸められる。
+    expect(read(withDamper(3000))).toBe(min);
+    // 硬いバネでは、範囲が上へ動き、前の下限と同じ減衰係数でも、新しい下限まで持ち上がる。
+    const stiff = { suspension: { springConstant: 80000, damperCoefficient: min } };
+    expect(read(stiff)).toBeGreaterThan(min);
   });
 
   it("古い共有URLの車高（rideHeight）は、同じ釣り合いの車高になる取り付け位置へ換算して読む（issue #557）", () => {

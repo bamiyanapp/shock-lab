@@ -180,8 +180,10 @@ describe("SimulationSession", () => {
     }
 
     it("段差に乗り上げると、速度が目標より落ちる。平坦路では落ちない（issue #516）", () => {
-      expect(minSpeedAfterReachingTarget("flat")).toBeGreaterThan(9.9);
-      expect(minSpeedAfterReachingTarget("largeBump")).toBeLessThan(9.8);
+      expect(minSpeedAfterReachingTarget("flat")).toBeGreaterThan(9.99);
+      // 減衰比ζが1以上のプリセット（issue #829）では、小さめの段差での落ち方は小さい。落ちること自体を確かめる。
+      expect(minSpeedAfterReachingTarget("largeBump")).toBeLessThan(9.95);
+      expect(minSpeedAfterReachingTarget("hugeSpeedBump")).toBeLessThan(8);
     });
 
     it("急な斜面（ジャンプ台）では、速度が大きく落ちる（issue #516）", () => {
