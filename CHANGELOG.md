@@ -1,3 +1,10 @@
+## [1.57.2](https://github.com/bamiyanapp/shock-lab/compare/v1.57.1...v1.57.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **physics:** ばね定数に対して車重が重すぎると車体が地面の下へめり込む不具合を修正 ([#855](https://github.com/bamiyanapp/shock-lab/issues/855)) ([14b8ea7](https://github.com/bamiyanapp/shock-lab/commit/14b8ea709cc7a8403c13c04f114fabefcaea2e25)), closes [#826](https://github.com/bamiyanapp/shock-lab/issues/826)
+
 ## [1.57.1](https://github.com/bamiyanapp/shock-lab/compare/v1.57.0...v1.57.1) (2026-12-31)
 
 
